@@ -1,4 +1,4 @@
-server:
+﻿server:
   port: ${PORT:8080}
 
 spring:
@@ -32,6 +32,6 @@ signoff:
   fixtures-dir: ${FIXTURES_DIR:engine/fixtures}
   llm:
     provider: ${LLM_PROVIDER:anthropic}
-    model: ${LLM_MODEL:claude-sonnet-5-5}
+    model: ${LLM_MODEL:claude-opus-5-5}
     cache-dir: ${LLM_CACHE_DIR:eval/cache}
     max-tokens: 4096

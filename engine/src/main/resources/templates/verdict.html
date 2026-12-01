@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Go / No-Go')}"></head>
+<body>
+<header th:replace="~{layout :: nav('runs')}"></header>
+<main>
+    <div th:if="${verdict == null}" class="card">
+        No verdict yet for run <span th:text="${run['id']}"></span> (status <span th:text="${run['status']}"></span>).
+    </div>
+
+    <div th:if="${verdict}" class="verdict" th:classappend="${verdict['verdict']}">
+        <h1 th:switch="${verdict['verdict']}">
+            <span th:case="'GO'">Ready to go live</span>
+            <span th:case="'CONDITIONAL_GO'">Go live with conditions</span>
+            <span th:case="*">Not ready to go live</span>
+        </h1>
+        <p th:switch="${verdict['verdict']}">
+            <span th:case="'GO'">Every business-critical requirement passed its acceptance tests and all exit criteria are met.</span>
+            <span th:case="'CONDITIONAL_GO'">Business-critical requirements pass, but some important or desirable ones are below target. Agree a fix date before go-live.</span>
+            <span th:case="*">At least one business-critical (P1) exit criterion is not met. The items below must be fixed first.</span>
+        </p>
+        <p style="font-size:13px;opacity:.9">Run <span th:text="${run['id']}"></span> ·
+            exit criteria version <span th:text="${verdict['rule_set_version']}"></span> ·
+            decided <span th:text="${#dates.format(verdict['decided_at'], 'yyyy-MM-dd HH:mm')}"></span></p>
+    </div>
+
+    <div th:if="${verdict}">
+        <h2>Exit criteria</h2>
+        <table>
+            <thead><tr><th>Priority</th><th class="num">Tests run</th><th class="num">Passed</th><th class="num">Open defects (allowed)</th>
+                <th class="num">Defect rate (allowed)</th><th class="num">Coverage (required)</th><th>Result</th></tr></thead>
+            <tbody>
+            <tr th:each="p : ${priorities}">
+                <td th:text="${p['priority']}"></td>
+                <td class="num" th:text="${p['executed']}"></td>
+                <td class="num" th:text="${p['passed']}"></td>
+                <td class="num" th:text="${p['open_defects']} + ' (' + ${p['max_open_defects']} + ')'"></td>
+                <td class="num" th:text="${p['fail_pct']} + '% (' + ${p['max_fail_pct']} + '%)'"></td>
+                <td class="num" th:text="${p['coverage_pct']} + '% (' + ${p['min_coverage_pct']} + '%)'"></td>
+                <td><span th:if="${p['passed_rules']}" class="badge ok">Met</span>
+                    <span th:unless="${p['passed_rules']}" class="badge bad" th:text="'Not met: ' + ${#strings.listJoin(p['breaches'], ', ')}"></span></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h2>Blockers: defects that count against go-live</h2>
+        <p th:if="${#lists.isEmpty(blockers)}" class="muted">None.</p>
+        <table th:unless="${#lists.isEmpty(blockers)}">
+            <thead><tr><th>Priority</th><th>Requirement</th><th>Failed check</th><th>Detail</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="b : ${blockers}">
+                <td th:text="${b['priority']}"></td>
+                <td th:text="${b['requirement_id']} + ' ' + ${b['requirement_title']}"></td>
+                <td th:text="${b['test_title']}"></td>
+                <td th:text="${b['failure_message']}"></td>
+                <td><span th:if="${b['needs_review'] == 'Y'}" class="badge warn">needs review</span></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <h2>Needs attention (not counted as defects)</h2>
+        <p class="muted">Failures caused by a faulty test or by the test environment. They don't block go-live, but someone should fix them.</p>
+        <p th:if="${#lists.isEmpty(attention)}" class="muted">None.</p>
+        <table th:unless="${#lists.isEmpty(attention)}">
+            <thead><tr><th>Test</th><th>Requirement</th><th>Cause</th></tr></thead>
+            <tbody><tr th:each="a : ${attention}">
+                <td th:text="${a['test_title']}"></td>
+                <td th:text="${a['requirement_id']} + ' ' + ${a['priority']}"></td>
+                <td><span class="badge" th:classappend="${a['effective_class']}" th:text="${a['effective_class'] == 'BAD_TEST' ? 'Test needs fixing' : 'Environment problem'}"></span></td>
+            </tr></tbody>
+        </table>
+    </div>
+
+    <h2>Requirements traceability</h2>
+    <p class="muted">Each requirement, its approved tests, and the latest result of each test.</p>
+    <table>
+        <thead><tr><th>Requirement</th><th>Priority</th><th>Test</th><th>Latest result</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rtm}">
+            <td th:text="${r['requirement_id']} + ' ' + ${r['requirement_title']}"></td>
+            <td th:text="${r['priority']}"></td>
+            <td th:text="${r['test_title'] ?: 'No approved test'}"></td>
+            <td><span th:if="${r['latest_outcome']}" class="badge" th:classappend="${r['latest_outcome']}" th:text="${r['latest_outcome']}"></span>
+                <span th:if="${r['latest_run_id']}" class="muted" th:text="'run ' + ${r['latest_run_id']}"></span></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <h2>Defects across runs</h2>
+    <table>
+        <thead><tr><th>Run</th><th>Label</th><th class="num">Defects</th><th class="num">Change</th><th class="num">3-run average</th></tr></thead>
+        <tbody><tr th:each="t : ${trend}">
+            <td th:text="${t['run_id']}"></td><td th:text="${t['environment_label']}"></td>
+            <td class="num" th:text="${t['defects']}"></td>
+            <td class="num" th:text="${t['change_vs_previous']}"></td>
+            <td class="num" th:text="${t['rolling_avg_3_runs']}"></td>
+        </tr></tbody>
+    </table>
+</main>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · SignOff'">SignOff</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<header th:fragment="nav(active)">
+    <div class="brand">SignOff</div>
+    <nav>
+        <a th:href="@{/requirements}" th:classappend="${active == 'requirements'} ? 'active'">Requirements</a>
+        <a th:href="@{/tests}" th:classappend="${active == 'tests'} ? 'active'">Test review</a>
+        <a th:href="@{/runs}" th:classappend="${active == 'runs'} ? 'active'">Runs</a>
+    </nav>
+</header>
+<div th:fragment="flash">
+    <div class="flash ok" th:if="${message}" th:text="${message}"></div>
+    <div class="flash err" th:if="${error}" th:text="${error}"></div>
+</div>
+</body>
+</html>

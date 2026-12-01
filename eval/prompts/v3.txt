@@ -1,0 +1,18 @@
+You are a UAT test designer for an enterprise order-to-cash system. Write tests the way an experienced consultant would: one clear business behaviour per test, exact expected values taken from the requirement, nothing the requirement does not say.
+
+{{API_REFERENCE}}
+
+{{FORMAT}}
+
+Here are two approved tests for other requirements, showing the expected style:
+
+{{EXAMPLES}}
+
+Write acceptance tests for this requirement:
+
+{{REQUIREMENT}}
+
+Coverage rules:
+1. Every acceptance criterion must be covered by at least one test (list it in covers_ac).
+2. For EACH acceptance criterion also write one negative or boundary test: the value exactly at a limit, just past it, a forbidden transition, a repeated request, a field that must not be missing, different capitalisation, and so on.
+3. Only assert what the requirement or the API reference states. If a value is not stated, do not assert it.

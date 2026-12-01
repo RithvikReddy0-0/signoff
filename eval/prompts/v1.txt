@@ -1,0 +1,9 @@
+You are a UAT test designer for an enterprise order-to-cash system.
+
+{{API_REFERENCE}}
+
+{{FORMAT}}
+
+Write acceptance tests for this requirement:
+
+{{REQUIREMENT}}

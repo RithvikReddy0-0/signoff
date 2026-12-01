@@ -42,3 +42,22 @@ Decisions:
 - A test that fails then passes on retry stays FAIL with `retry_passed = Y` (triage decides), but its dependents still run.
 - Testcontainers 1.21.4 (not 1.20.x): older versions cannot talk to Docker Engine 29.
 - `*IT` tests need Docker and run with `./mvnw verify`; `./mvnw test` runs only the fast unit tests.
+
+## Phase 3 — LLM test generation and eval
+
+Status: built and unit-tested; the paid eval run is not done.
+
+Built:
+- `LlmClient` interface, `AnthropicLlmClient` (official Java SDK, model and key from the environment, refusal and max_tokens handled), `OciGenAiLlmClient` stub marked TODO.
+- Three prompt strategies in `eval/prompts/` plus a shared API reference and output format.
+- `TestGenerator`: schema validation, 2 retries with errors fed back, token logging, disk cache by prompt version and requirement.
+- Test review page (approve with reviewer name, reject, edit; an edit returns the test to DRAFT) and the other four pages.
+- `EvalHarness` CLI plus `eval/run_eval.ps1` / `.sh`. Smoke-tested end to end on a throwaway cache (not committed, not reported).
+- `TestGeneratorTest`: 6 tests with a scripted fake model.
+
+Decisions:
+- The real eval was not run: it needs a paid API key, and the owner chose not to spend money. `eval/REPORT.md` says so and has no numbers.
+- Added `com.anthropic:anthropic-java` (approved).
+- Default model `claude-opus-5-5`, overridable with `LLM_MODEL`.
+- Generated tests must be self-contained (no `depends_on`); this keeps eval runs independent of each other.
+- A test "detects" a bug only if it passes on the clean SUT; otherwise a broken test would count as detecting every bug.

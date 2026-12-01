@@ -1,0 +1,56 @@
+:root {
+  --ink: #1d2433;
+  --muted: #5b6475;
+  --line: #d9dee7;
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --accent: #1f4e8c;
+  --go: #1e7a46;
+  --cond: #a36a00;
+  --nogo: #b3261e;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+header { background: var(--accent); color: #fff; padding: 0 24px; display: flex; align-items: center; gap: 28px; flex-wrap: wrap; }
+header .brand { font-weight: 700; font-size: 18px; padding: 14px 0; }
+header nav a { color: #dfe8f5; text-decoration: none; margin-right: 18px; }
+header nav a.active, header nav a:hover { color: #fff; text-decoration: underline; }
+main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 60px; }
+h1 { font-size: 24px; margin: 0 0 6px; }
+h2 { font-size: 18px; margin: 28px 0 10px; }
+p.lead { color: var(--muted); margin: 0 0 20px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; margin-bottom: 16px; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { background: #eef1f6; font-weight: 600; font-size: 13px; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; background: #e6e9ef; }
+.badge.PASS, .badge.APPROVED, .badge.GO, .badge.ok { background: #dcf1e4; color: var(--go); }
+.badge.FAIL, .badge.NO_GO, .badge.DEFECT, .badge.REJECTED, .badge.bad { background: #f8dedb; color: var(--nogo); }
+.badge.ERROR, .badge.CONDITIONAL_GO, .badge.ENVIRONMENT, .badge.DRAFT, .badge.warn { background: #fbedd0; color: var(--cond); }
+.badge.SKIPPED, .badge.BAD_TEST { background: #e6e9ef; color: var(--muted); }
+.verdict { border-radius: 8px; padding: 22px 24px; color: #fff; margin-bottom: 20px; }
+.verdict.GO { background: var(--go); }
+.verdict.CONDITIONAL_GO { background: var(--cond); }
+.verdict.NO_GO { background: var(--nogo); }
+.verdict h1 { font-size: 28px; }
+.verdict p { margin: 4px 0 0; font-size: 16px; }
+.flash { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
+.flash.ok { background: #dcf1e4; }
+.flash.err { background: #f8dedb; }
+form.inline { display: inline; }
+input[type=text], select, textarea { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 4px; }
+textarea { width: 100%; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+button { font: inherit; padding: 6px 14px; border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 4px; cursor: pointer; }
+button.secondary { background: #fff; color: var(--accent); }
+button.danger { background: #fff; color: var(--nogo); border-color: var(--nogo); }
+.grid { display: grid; grid-template-columns: 240px 1fr; gap: 20px; }
+.side a { display: block; padding: 4px 8px; color: var(--ink); text-decoration: none; border-radius: 4px; }
+.side a.active { background: #dfe8f5; font-weight: 600; }
+.muted { color: var(--muted); }
+.checks label { display: inline-block; margin: 0 14px 6px 0; }
+details summary { cursor: pointer; color: var(--accent); }
+@media (max-width: 760px) {
+  .grid { grid-template-columns: 1fr; }
+  table { display: block; overflow-x: auto; }
+}

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Runs')}"></head>
+<body>
+<header th:replace="~{layout :: nav('runs')}"></header>
+<main>
+    <meta th:if="${anyRunning}" http-equiv="refresh" content="3">
+    <h1>Test runs</h1>
+    <p class="lead">Run every approved test (<span th:text="${approvedCount}">0</span> today) against the system and get a go-live verdict.</p>
+    <div th:replace="~{layout :: flash}"></div>
+
+    <form class="card" method="post" th:action="@{/runs}">
+        <h2 style="margin-top:0">Start a run</h2>
+        <p>Label <input type="text" name="label" placeholder="e.g. UAT cycle 2"></p>
+        <details>
+            <summary>Demo controls: switch on seeded bugs or environment problems</summary>
+            <p class="muted">Bugs are real defects in the system. Faults are environment problems that are not the system's fault.</p>
+            <div class="checks">
+                <label th:each="b : ${bugs}"><input type="checkbox" name="bugs" th:value="${b}"> <span th:text="${b}"></span></label>
+            </div>
+            <div class="checks">
+                <label th:each="f : ${faults}"><span th:text="${f}"></span> probability
+                    <input type="text" size="4" th:name="'fault_' + ${f}" placeholder="0"></label>
+            </div>
+        </details>
+        <p><button type="submit">Run approved tests</button></p>
+    </form>
+
+    <table>
+        <thead><tr><th>Run</th><th>Started</th><th>Label</th><th>Bugs</th><th>Faults</th><th>Progress</th><th>Verdict</th><th></th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${runs}">
+            <td th:text="${r['id']}">1</td>
+            <td th:text="${#dates.format(r['started_at'], 'yyyy-MM-dd HH:mm')}"></td>
+            <td th:text="${r['environment_label']}"></td>
+            <td th:text="${r['sut_bugs']}"></td>
+            <td th:text="${r['sut_faults']}"></td>
+            <td><span class="badge" th:classappend="${r['status'] == 'FAILED'} ? 'bad'" th:text="${r['status']}"></span>
+                <span th:text="${r['completed_tests']} + ' / ' + ${r['total_tests']}"></span></td>
+            <td><span th:if="${r['verdict']}" class="badge" th:classappend="${r['verdict']}" th:text="${r['verdict']}"></span></td>
+            <td>
+                <a th:href="@{/runs/{id}/results(id=${r['id']})}">Results</a> ·
+                <a th:href="@{/runs/{id}/verdict(id=${r['id']})}">Go/No-Go</a>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

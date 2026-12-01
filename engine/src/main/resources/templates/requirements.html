@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Requirements')}"></head>
+<body>
+<header th:replace="~{layout :: nav('requirements')}"></header>
+<main>
+    <h1>Business requirements</h1>
+    <p class="lead">What the system must do before it can go live, and whether each requirement has an approved test.</p>
+
+    <div class="card">
+        <strong>Requirements with an approved test:</strong>
+        <span th:each="c : ${coverage}" style="margin-left:18px">
+            <span th:text="${c.key}">P1</span>
+            <span th:text="${#numbers.formatDecimal(c.value, 1, 0)} + '%'">100%</span>
+        </span>
+        <div class="muted" style="margin-top:6px">
+            Exit criteria (rule set <span th:text="${rules[0]['rule_set_version']}">v1</span>):
+            <span th:each="r : ${rules}" style="margin-right:14px">
+                <span th:text="${r['priority']}"></span> needs
+                <span th:text="${r['min_coverage_pct']} + '%'"></span> coverage
+            </span>
+        </div>
+    </div>
+
+    <table>
+        <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th><th class="num">Approved tests</th><th class="num">Drafts to review</th><th>Status</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+            <td><a th:href="@{/tests(req=${r['id']})}" th:text="${r['id']}">REQ-001</a></td>
+            <td th:text="${r['title']}">title</td>
+            <td><span class="badge" th:text="${r['priority']}">P1</span></td>
+            <td class="num" th:text="${r['approved_tests']}">1</td>
+            <td class="num" th:text="${r['draft_tests']}">0</td>
+            <td>
+                <span th:if="${r['approved_tests'] > 0}" class="badge ok">Covered</span>
+                <span th:unless="${r['approved_tests'] > 0}" class="badge bad">Not covered</span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

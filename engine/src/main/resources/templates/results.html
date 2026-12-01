@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Results')}"></head>
+<body>
+<header th:replace="~{layout :: nav('runs')}"></header>
+<main>
+    <h1>Results of run <span th:text="${run['id']}"></span></h1>
+    <p class="lead">Each failure is classified as a product <b>defect</b>, a <b>bad test</b> or an <b>environment</b> problem.
+        Predictions under 60% confidence count as defects until a person reviews them.
+        <a th:href="@{/runs/{id}/verdict(id=${run['id']})}">See the go-live verdict →</a></p>
+    <div th:replace="~{layout :: flash}"></div>
+
+    <table>
+        <thead><tr><th>Test</th><th>Req.</th><th>Outcome</th><th>What happened</th><th>Model says</th><th>Human decision</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${results}">
+            <td><b th:text="${r['test_id']}"></b><br><span class="muted" th:text="${r['test_title']}"></span></td>
+            <td th:text="${r['requirement_id']} + ' ' + ${r['priority']}"></td>
+            <td><span class="badge" th:classappend="${r['outcome']}" th:text="${r['outcome']}"></span>
+                <div class="muted" th:if="${r['retry_passed'] == 'Y'}">passed on retry</div></td>
+            <td th:text="${r['message']}"></td>
+            <td>
+                <span th:if="${r['predicted_class']}">
+                    <span class="badge" th:classappend="${r['predicted_class']}" th:text="${r['predicted_class']}"></span>
+                    <span th:text="${#numbers.formatPercent(r['confidence'], 1, 0)}"></span>
+                    <span class="badge warn" th:if="${r['confidence'] < 0.6 and r['human_override'] == null}">needs review</span>
+                </span>
+                <span th:if="${r['predicted_class'] == null and (r['outcome'] == 'FAIL' or r['outcome'] == 'ERROR')}"
+                      class="badge warn">not classified: counted as defect</span>
+            </td>
+            <td>
+                <div th:if="${r['human_override']}">
+                    <span class="badge" th:classappend="${r['human_override']}" th:text="${r['human_override']}"></span>
+                    by <span th:text="${r['overridden_by']}"></span>
+                </div>
+                <form th:if="${r['outcome'] == 'FAIL' or r['outcome'] == 'ERROR'}" method="post"
+                      th:action="@{/runs/{id}/results/{rid}/override(id=${run['id']},rid=${r['result_id']})}">
+                    <select name="humanClass"><option th:each="c : ${classes}" th:value="${c}" th:text="${c}"></option></select>
+                    <input type="text" name="reviewer" placeholder="Your name" size="10" required>
+                    <button type="submit" class="secondary">Set</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>
