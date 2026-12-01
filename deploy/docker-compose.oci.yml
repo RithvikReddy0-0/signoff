@@ -1,0 +1,35 @@
+# Used on the OCI compute VM. The database is Autonomous Database, so no Oracle container here.
+# Run from the repo root:  docker compose -f deploy/docker-compose.oci.yml up -d --build
+services:
+  sut:
+    build:
+      context: ..
+      dockerfile: sut/Dockerfile
+    restart: unless-stopped
+
+  triage:
+    build:
+      context: ../triage
+    restart: unless-stopped
+
+  app:
+    build:
+      context: ..
+      dockerfile: engine/Dockerfile
+    depends_on: [sut, triage]
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: oci
+      TNS_ADMIN: /wallet
+      ADB_TNS_ALIAS: ${ADB_TNS_ALIAS:-signoff_low}
+      DB_USER: SIGNOFF
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in deploy/.env}
+      SUT_BASE_URL: http://sut:8081
+      TRIAGE_URL: http://triage:8000
+      LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
+      LLM_MODEL: ${LLM_MODEL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ${WALLET_DIR:-./wallet}:/wallet:ro
+    ports:
+      - "8080:8080"

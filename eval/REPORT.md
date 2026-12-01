@@ -2,7 +2,7 @@
 
 **Status: not run yet.** No numbers are reported here because the eval has not been executed against a real model.
 
-Running it calls a paid API (Anthropic Messages API, billed per token, separate from any Claude.ai subscription). It was deliberately not run while building the project. Everything needed is in place and tested:
+Running it calls a paid API (Anthropic Messages API, billed per token). It was deliberately not run while building the project. Everything needed is in place and tested:
 
 - three prompt versions in `eval/prompts/` (`v1` zero-shot, `v2` few-shot with two approved example tests, `v3` few-shot plus a negative or boundary test per acceptance criterion);
 - `TestGenerator`: JSON Schema validation, up to 2 retries with the validation errors fed back, token logging, and an on-disk cache (`eval/cache/<version>/<REQ>.json`) so a rerun costs nothing;

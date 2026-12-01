@@ -61,3 +61,35 @@ Decisions:
 - Default model `claude-opus-5-5`, overridable with `LLM_MODEL`.
 - Generated tests must be self-contained (no `depends_on`); this keeps eval runs independent of each other.
 - A test "detects" a bug only if it passes on the clean SUT; otherwise a broken test would count as detecting every bug.
+
+## Phase 4 — Triage ML
+
+Status: built, trained and evaluated. The model is weak at DEFECT; see the limitation below.
+
+Built:
+- `generate_dataset.py`: drives the engine's `/api/experiments/run`; 320 runs with random bugs and faults; labels by the spec's rules; 22,365 labelled failures in `data/failures.parquet`, summary in `data/dataset_summary.json`, datasheet `DATA.md`.
+- `features.py` (documented in `FEATURES.md`) with the leakage rule enforced by `tests/test_features.py`.
+- `train.py`: grouped stratified split, logistic regression and gradient boosting with grouped CV, held-out and out-of-fold evaluation, reliability plot, versioned model `models/triage_model.joblib`. `report_tables.py` renders `REPORT.md`'s numbers.
+- FastAPI service (`POST /triage`, `GET /health`), Dockerised. The engine calls it after every run; the verdict uses it with the 0.6 confidence rule and human override.
+- 12 pytest tests.
+
+Decisions and findings:
+- No LLM drafts in the dataset (paid API not used); BAD_TEST examples come from 68 mutants (4 per approved test, one wrong expectation each).
+- Repeated identical failures of the same test are collapsed before training (22,365 rows became 1,072), otherwise the always-failing mutants swamp the data.
+- Out-of-fold macro-F1 is 0.464; DEFECT recall is 0.12. Single-failure evidence often cannot separate DEFECT from BAD_TEST, and the feature that could ("fails on a clean build") is the forbidden leakage column.
+- **End-to-end through docker compose: the B02 defect was triaged BAD_TEST at 88%, so that run was judged GO instead of NO_GO.** Without triage (Phase 2 criterion) the verdict is NO_GO. This needs a decision from the owner before the tool is used for a real go-live (see README).
+- The engine Docker build uses `-am` because the engine's end-to-end test depends on the `sut` module.
+- Local engine host port is 8090 (8080 was taken on the development machine).
+
+## Phase 5 — UI, deployment and docs
+
+Status: done, except the actual OCI console steps, which the owner does.
+
+Built:
+- All five pages work end to end against the compose stack (checked: requirements, test review, runs, results and override, go/no-go with blockers, needs-attention list, RTM and defect trend).
+- `deploy/OCI.md`: Always Free Autonomous Database with wallet/mTLS, schema user, Ampere VM, security list and host firewall, Docker, and exact commands. `application-oci.yml` profile and `deploy/docker-compose.oci.yml`.
+- `README.md`, `docs/TECHNICAL_DESIGN.md`, `docs/DEMO_SCRIPT.md`.
+
+Not done:
+- Screenshots (placeholder in README).
+- The LLM eval numbers (needs a paid API key; `eval/REPORT.md` says how to run it).

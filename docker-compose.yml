@@ -64,7 +64,7 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ports:
-      - "8080:8080"
+      - "8090:8080"   # host 8090: 8080 is often taken by other tools
 
 volumes:
   oracle-data:
