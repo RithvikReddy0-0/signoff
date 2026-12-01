@@ -1,0 +1,13 @@
+{
+  "id": "T-AUTH",
+  "title": "Only callers with a valid token can use the order API",
+  "requirement_id": "REQ-003",
+  "covers_ac": ["AC1", "AC2", "AC3"],
+  "steps": [
+    {"method": "GET", "path": "/orders", "auth": false, "expect": {"status": 401}},
+    {"method": "POST", "path": "/auth/token", "auth": false, "body": {"clientId": "uat-client", "clientSecret": "wrong-secret"},
+     "expect": {"status": 401}},
+    {"method": "POST", "path": "/auth/token", "auth": false, "body": {"clientId": "uat-client", "clientSecret": "uat-secret"},
+     "expect": {"status": 200, "json": [{"path": "$.access_token", "exists": true}]}}
+  ]
+}

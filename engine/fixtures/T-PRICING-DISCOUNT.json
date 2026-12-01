@@ -1,0 +1,14 @@
+{
+  "id": "T-PRICING-DISCOUNT",
+  "title": "Discount is taken off before 18% tax is added",
+  "requirement_id": "REQ-006",
+  "covers_ac": ["AC1"],
+  "depends_on": ["T-CUST-CREATE"],
+  "steps": [
+    {"method": "POST", "path": "/orders",
+     "body": {"customerId": "${custId}", "lines": [{"sku": "WIDGET-A", "quantity": 4}], "discountCode": "FLAT10"},
+     "expect": {"status": 201, "json": [
+        {"path": "$.subtotal", "equals": 100.00}, {"path": "$.discount", "equals": 10.00},
+        {"path": "$.tax", "equals": 16.20}, {"path": "$.total", "equals": 106.20}]}}
+  ]
+}

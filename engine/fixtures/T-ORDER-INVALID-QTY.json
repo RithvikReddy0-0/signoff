@@ -1,0 +1,15 @@
+{
+  "id": "T-ORDER-INVALID-QTY",
+  "title": "Zero or negative quantities and unknown products are refused",
+  "requirement_id": "REQ-005",
+  "covers_ac": ["AC2", "AC3"],
+  "depends_on": ["T-CUST-CREATE"],
+  "steps": [
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${custId}", "lines": [{"sku": "WIDGET-A", "quantity": -3}]},
+     "expect": {"status": 400}},
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${custId}", "lines": [{"sku": "WIDGET-A", "quantity": 0}]},
+     "expect": {"status": 400}},
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${custId}", "lines": [{"sku": "NOT-IN-CATALOGUE", "quantity": 1}]},
+     "expect": {"status": 422}}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "T-INVOICE-ROUNDING",
+  "title": "Invoice tax rounds halves up (0.675 becomes 0.68)",
+  "requirement_id": "REQ-009",
+  "covers_ac": ["AC1", "AC2"],
+  "depends_on": ["T-CUST-CREATE"],
+  "steps": [
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${custId}", "lines": [{"sku": "CABLE-1", "quantity": 1}]},
+     "save": {"cableOrder": "$.id"}, "expect": {"status": 201}},
+    {"method": "POST", "path": "/orders/${cableOrder}/invoice",
+     "expect": {"status": 201, "json": [{"path": "$.tax", "equals": 0.68}, {"path": "$.total", "equals": 4.43}]}}
+  ]
+}

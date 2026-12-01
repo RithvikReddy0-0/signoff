@@ -22,3 +22,23 @@ Decisions:
 - The audit trigger lives in V2 with the seed rules, so the seed inserts are audited too.
 - The SUT's "DB state" for `DbStateStepRunner` is a read-only endpoint, `GET /__admin/state/{entity}?field=value`, because the SUT is in-memory.
 - The schema is applied by the engine's Flyway on startup; the migrations are checked against a real Oracle Free container by the Testcontainers tests in Phase 2.
+
+## Phase 2 — Engine and PL/SQL
+
+Status: done
+
+Built:
+- Requirements loader (`RequirementParser`, MERGE upsert) and 17 hand-written fixture tests in `engine/fixtures/` (stored as APPROVED).
+- Runner: `TestStepRunner` strategy with `RestStepRunner` and `DbStateStepRunner`; `DependencyGraph` (Kahn's algorithm, cycle detection with the cycle path in the message); skip-on-dependency-failure; one retry with `retry_passed`; 5 s client timeout; `${var}` passing between steps and from dependencies.
+- PL/SQL package `signoff_readiness` (`evaluate_run`, `get_blockers`, `coverage_pct`, `evaluate_latest_run`), classification view, audit trigger, nightly `DBMS_SCHEDULER` job, 4 analytical views (GROUP BY/HAVING, LAG, rolling AVG, ROW_NUMBER).
+- `RunService`: configure SUT, run, batch-save results, triage, evaluate.
+- Tests: 23 unit tests (graph, runner, JSON paths, variables, parser, fixture validity) and 15 Testcontainers tests on Oracle Free (GO / CONDITIONAL_GO / NO_GO, low-confidence rule, override, approved-only, audit trigger, error codes, views, scheduler job, end-to-end runs).
+- Done criterion checked by `EndToEndRunIT`: clean SUT gives GO, B02 gives NO_GO with T-CREDIT-LIMIT as the only blocker, and each of the 12 bugs makes at least one fixture fail.
+
+Decisions:
+- 17 fixtures instead of "about 10": the default exit criteria need 100% P1 and 90% P2 coverage, so every P1 and P2 requirement needs an approved test before a GO is possible.
+- Untriaged failures (triage service down) count as DEFECT and need review, the same as low-confidence ones.
+- SKIPPED results are not in the fail-rate denominator; the failed dependency already counts.
+- A test that fails then passes on retry stays FAIL with `retry_passed = Y` (triage decides), but its dependents still run.
+- Testcontainers 1.21.4 (not 1.20.x): older versions cannot talk to Docker Engine 29.
+- `*IT` tests need Docker and run with `./mvnw verify`; `./mvnw test` runs only the fast unit tests.

@@ -1,0 +1,10 @@
+{
+  "id": "T-ORDER-CURRENCY",
+  "title": "Order details show the currency",
+  "requirement_id": "REQ-013",
+  "covers_ac": ["AC1"],
+  "depends_on": ["T-ORDER-CREATE"],
+  "steps": [
+    {"method": "GET", "path": "/orders/${orderId}", "expect": {"status": 200, "json": [{"path": "$.currency", "equals": "USD"}]}}
+  ]
+}

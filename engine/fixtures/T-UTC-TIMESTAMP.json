@@ -1,0 +1,10 @@
+{
+  "id": "T-UTC-TIMESTAMP",
+  "title": "Order creation time is in UTC",
+  "requirement_id": "REQ-014",
+  "covers_ac": ["AC1"],
+  "depends_on": ["T-ORDER-CREATE"],
+  "steps": [
+    {"method": "GET", "path": "/orders/${orderId}", "expect": {"status": 200, "json": [{"path": "$.createdAt", "matches": "Z$"}]}}
+  ]
+}

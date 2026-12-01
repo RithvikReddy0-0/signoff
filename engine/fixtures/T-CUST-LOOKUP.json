@@ -1,0 +1,12 @@
+{
+  "id": "T-CUST-LOOKUP",
+  "title": "Customer search by email ignores capitalisation",
+  "requirement_id": "REQ-002",
+  "covers_ac": ["AC1", "AC2"],
+  "steps": [
+    {"method": "POST", "path": "/customers", "body": {"name": "Case Co", "email": "Case.${uniq}@Acme.test", "creditLimit": 100},
+     "save": {"caseId": "$.id"}, "expect": {"status": 201}},
+    {"method": "GET", "path": "/customers?email=case.${uniq}@acme.test",
+     "expect": {"status": 200, "json": [{"path": "$.length()", "equals": 1}, {"path": "$[0].id", "equals": "${caseId}"}]}}
+  ]
+}

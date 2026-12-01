@@ -1,0 +1,14 @@
+{
+  "id": "T-CUST-INVALID",
+  "title": "Registration is refused for a bad or duplicate email",
+  "requirement_id": "REQ-001",
+  "covers_ac": ["AC2", "AC3"],
+  "steps": [
+    {"method": "POST", "path": "/customers", "body": {"name": "No Email Co", "email": "not-an-email", "creditLimit": 100},
+     "expect": {"status": 400}},
+    {"method": "POST", "path": "/customers", "body": {"name": "Dup Co", "email": "dup-${uniq}@acme.test", "creditLimit": 100},
+     "expect": {"status": 201}},
+    {"method": "POST", "path": "/customers", "body": {"name": "Dup Co Again", "email": "DUP-${uniq}@ACME.test", "creditLimit": 100},
+     "expect": {"status": 409}}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "T-IDEMPOTENCY",
+  "title": "Resubmitting an order with the same Idempotency-Key does not duplicate it",
+  "requirement_id": "REQ-011",
+  "covers_ac": ["AC1"],
+  "steps": [
+    {"method": "POST", "path": "/customers", "body": {"name": "Idem Co", "email": "idem-${uniq}@acme.test", "creditLimit": 1000},
+     "save": {"idemCust": "$.id"}, "expect": {"status": 201}},
+    {"method": "POST", "path": "/orders", "headers": {"Idempotency-Key": "order-${uniq}"},
+     "body": {"customerId": "${idemCust}", "lines": [{"sku": "WIDGET-B", "quantity": 1}]},
+     "save": {"firstId": "$.id"}, "expect": {"status": 201}},
+    {"method": "POST", "path": "/orders", "headers": {"Idempotency-Key": "order-${uniq}"},
+     "body": {"customerId": "${idemCust}", "lines": [{"sku": "WIDGET-B", "quantity": 1}]},
+     "expect": {"json": [{"path": "$.id", "equals": "${firstId}"}]}},
+    {"type": "db_state", "entity": "orders", "filter": {"customerId": "${idemCust}"}, "expect": {"count": 1}}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "T-PAGINATION",
+  "title": "A full page of order history contains exactly the page size",
+  "requirement_id": "REQ-012",
+  "covers_ac": ["AC1"],
+  "depends_on": ["T-CUST-CREATE"],
+  "steps": [
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${custId}", "lines": [{"sku": "WIDGET-B", "quantity": 1}]}, "expect": {"status": 201}},
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${custId}", "lines": [{"sku": "WIDGET-B", "quantity": 1}]}, "expect": {"status": 201}},
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${custId}", "lines": [{"sku": "WIDGET-B", "quantity": 1}]}, "expect": {"status": 201}},
+    {"method": "GET", "path": "/orders?page=0&size=2", "expect": {"status": 200, "json": [{"path": "$.items.length()", "equals": 2}]}}
+  ]
+}

@@ -9,9 +9,13 @@ CREATE OR REPLACE TRIGGER readiness_rules_audit_trg
 DECLARE
     -- Prefer the application user set by the engine (DBMS_SESSION.SET_IDENTIFIER),
     -- fall back to the database account.
-    l_who VARCHAR2(128) := NVL(SYS_CONTEXT('USERENV', 'CLIENT_IDENTIFIER'),
-                               SYS_CONTEXT('USERENV', 'SESSION_USER'));
+    l_who    VARCHAR2(128) := NVL(SYS_CONTEXT('USERENV', 'CLIENT_IDENTIFIER'),
+                                  SYS_CONTEXT('USERENV', 'SESSION_USER'));
+    l_action VARCHAR2(6);
 BEGIN
+    -- INSERTING / UPDATING are PL/SQL predicates, so they are evaluated here, not inside the INSERT.
+    l_action := CASE WHEN INSERTING THEN 'INSERT' WHEN UPDATING THEN 'UPDATE' ELSE 'DELETE' END;
+
     INSERT INTO readiness_rules_audit (
         action, changed_by, rule_set_version, priority,
         old_max_fail_pct, new_max_fail_pct,
@@ -19,7 +23,7 @@ BEGIN
         old_min_coverage_pct, new_min_coverage_pct,
         old_active_flag, new_active_flag)
     VALUES (
-        CASE WHEN INSERTING THEN 'INSERT' WHEN UPDATING THEN 'UPDATE' ELSE 'DELETE' END,
+        l_action,
         l_who,
         NVL(:NEW.rule_set_version, :OLD.rule_set_version),
         NVL(:NEW.priority, :OLD.priority),

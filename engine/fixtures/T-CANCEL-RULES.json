@@ -1,0 +1,18 @@
+{
+  "id": "T-CANCEL-RULES",
+  "title": "Orders can be cancelled before shipping but not after",
+  "requirement_id": "REQ-007",
+  "covers_ac": ["AC1", "AC2"],
+  "depends_on": ["T-CUST-CREATE"],
+  "steps": [
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${custId}", "lines": [{"sku": "WIDGET-B", "quantity": 1}]},
+     "save": {"early": "$.id"}, "expect": {"status": 201}},
+    {"method": "POST", "path": "/orders/${early}/status", "body": {"status": "CANCELLED"},
+     "expect": {"status": 200, "json": [{"path": "$.status", "equals": "CANCELLED"}]}},
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${custId}", "lines": [{"sku": "WIDGET-B", "quantity": 1}]},
+     "save": {"late": "$.id"}, "expect": {"status": 201}},
+    {"method": "POST", "path": "/orders/${late}/status", "body": {"status": "CONFIRMED"}, "expect": {"status": 200}},
+    {"method": "POST", "path": "/orders/${late}/status", "body": {"status": "SHIPPED"}, "expect": {"status": 200}},
+    {"method": "POST", "path": "/orders/${late}/status", "body": {"status": "CANCELLED"}, "expect": {"status": 409}}
+  ]
+}

@@ -10,6 +10,6 @@ RUN mvn -q -pl sut package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-COPY --from=build /src/sut/target/sut.jar app.jar
+COPY --from=build /src/sut/target/sut-exec.jar app.jar
 EXPOSE 8081
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

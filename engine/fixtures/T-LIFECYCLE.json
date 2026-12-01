@@ -1,0 +1,15 @@
+{
+  "id": "T-LIFECYCLE",
+  "title": "Orders move through fulfilment one step at a time",
+  "requirement_id": "REQ-008",
+  "covers_ac": ["AC1", "AC2", "AC3"],
+  "depends_on": ["T-ORDER-CREATE"],
+  "steps": [
+    {"method": "POST", "path": "/orders/${orderId}/status", "body": {"status": "SHIPPED"}, "expect": {"status": 409}},
+    {"method": "POST", "path": "/orders/${orderId}/status", "body": {"status": "CONFIRMED"}, "expect": {"status": 200}},
+    {"method": "POST", "path": "/orders/${orderId}/status", "body": {"status": "SHIPPED"}, "expect": {"status": 200}},
+    {"method": "POST", "path": "/orders/${orderId}/status", "body": {"status": "DELIVERED"},
+     "expect": {"status": 200, "json": [{"path": "$.status", "equals": "DELIVERED"}]}},
+    {"method": "POST", "path": "/orders/${orderId}/status", "body": {"status": "CONFIRMED"}, "expect": {"status": 409}}
+  ]
+}

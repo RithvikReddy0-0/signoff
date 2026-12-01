@@ -1,0 +1,12 @@
+{
+  "id": "T-ORDER-CREATE",
+  "title": "A valid order is created in status CREATED",
+  "requirement_id": "REQ-005",
+  "covers_ac": ["AC1"],
+  "depends_on": ["T-CUST-CREATE"],
+  "steps": [
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${custId}", "lines": [{"sku": "WIDGET-B", "quantity": 2}]},
+     "save": {"orderId": "$.id"},
+     "expect": {"status": 201, "json": [{"path": "$.status", "equals": "CREATED"}, {"path": "$.total", "equals": 29.50}]}}
+  ]
+}

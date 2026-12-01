@@ -1,0 +1,14 @@
+{
+  "id": "T-CREDIT-LIMIT",
+  "title": "An order exactly at the credit limit is accepted and one above it is refused",
+  "requirement_id": "REQ-004",
+  "covers_ac": ["AC1", "AC2"],
+  "steps": [
+    {"method": "POST", "path": "/customers", "body": {"name": "Limit Co", "email": "limit-${uniq}@acme.test", "creditLimit": 29.50},
+     "save": {"limitCust": "$.id"}, "expect": {"status": 201}},
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${limitCust}", "lines": [{"sku": "WIDGET-A", "quantity": 1}]},
+     "expect": {"status": 201, "json": [{"path": "$.total", "equals": 29.50}]}},
+    {"method": "POST", "path": "/orders", "body": {"customerId": "${limitCust}", "lines": [{"sku": "CABLE-1", "quantity": 1}]},
+     "expect": {"status": 422, "json": [{"path": "$.error", "equals": "CREDIT_LIMIT_EXCEEDED"}]}}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "T-CUST-CREATE",
+  "title": "A customer can be registered with name, email and credit limit",
+  "requirement_id": "REQ-001",
+  "covers_ac": ["AC1"],
+  "steps": [
+    {"method": "POST", "path": "/customers",
+     "body": {"name": "Fixture Trading Ltd", "email": "fixture-${uniq}@acme.test", "creditLimit": 100000},
+     "save": {"custId": "$.id"},
+     "expect": {"status": 201, "json": [{"path": "$.id", "exists": true}, {"path": "$.currency", "equals": "USD"}]}}
+  ]
+}
