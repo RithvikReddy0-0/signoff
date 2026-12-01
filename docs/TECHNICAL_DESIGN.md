@@ -101,7 +101,7 @@ The exit criteria are rows in `readiness_rules`, not code. Default rule set `v1`
 
 `signoff_readiness.evaluate_run(run_id)`:
 1. Counts only **approved** tests.
-2. Classifies each failure: human override, else the model's class if its confidence is at least 0.6, else DEFECT (flagged for review). Untriaged failures are DEFECT.
+2. Classifies each failure: human override, else the model's class if its confidence is at least 0.6 **and** the priority's `auto_dismiss_allowed` flag is `Y`, else DEFECT (flagged for review). Untriaged failures are DEFECT. The flag is `N` for P1 by default (migration V6): the model may suggest, but only a named person can clear a business-critical failure. This was added after the model labelled a real P1 defect "bad test" at 88% confidence in testing.
 3. Per priority: defect rate = defect failures / executed tests; open defects = defect failures; coverage = requirements with at least one approved test.
 4. **NO_GO** if any P1 rule is breached; **CONDITIONAL_GO** if only P2/P3 rules are breached; **GO** otherwise.
 5. Stores the verdict with the rule set version and a JSON summary. BAD_TEST and ENVIRONMENT failures are reported separately as "needs attention".

@@ -6,7 +6,8 @@
 <main>
     <h1>Results of run <span th:text="${run['id']}"></span></h1>
     <p class="lead">Each failure is classified as a product <b>defect</b>, a <b>bad test</b> or an <b>environment</b> problem.
-        Predictions under 60% confidence count as defects until a person reviews them.
+        Predictions under 60% confidence count as defects until a person reviews them. For business-critical
+        (P1) requirements the model can never dismiss a failure on its own: it stays a defect until a person decides.
         <a th:href="@{/runs/{id}/verdict(id=${run['id']})}">See the go-live verdict →</a></p>
     <div th:replace="~{layout :: flash}"></div>
 
@@ -23,8 +24,11 @@
                 <span th:if="${r['predicted_class']}">
                     <span class="badge" th:classappend="${r['predicted_class']}" th:text="${r['predicted_class']}"></span>
                     <span th:text="${#numbers.formatPercent(r['confidence'], 1, 0)}"></span>
-                    <span class="badge warn" th:if="${r['confidence'] < 0.6 and r['human_override'] == null}">needs review</span>
                 </span>
+                <div th:if="${r['needs_review'] == 'Y'}">
+                    <span class="badge warn">needs review</span>
+                    <span class="muted" th:if="${r['effective_class'] == 'DEFECT' and r['predicted_class'] != null and r['predicted_class'] != 'DEFECT'}">counted as defect until reviewed</span>
+                </div>
                 <span th:if="${r['predicted_class'] == null and (r['outcome'] == 'FAIL' or r['outcome'] == 'ERROR')}"
                       class="badge warn">not classified: counted as defect</span>
             </td>

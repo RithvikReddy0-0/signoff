@@ -75,6 +75,18 @@ public class ReadinessRepository {
                 FROM v_rtm ORDER BY requirement_id, test_id""");
     }
 
+    /** Traceability for one run: every requirement, its approved tests and their result in this run. */
+    public List<Map<String, Object>> rtmForRun(long runId) {
+        return jdbc.queryForList("""
+                SELECT q.id AS requirement_id, q.title AS requirement_title, q.priority,
+                       t.id AS test_id, t.title AS test_title, c.run_id AS latest_run_id,
+                       c.outcome AS latest_outcome, c.effective_class
+                FROM   requirements q
+                LEFT JOIN test_cases t ON t.requirement_id = q.id AND t.status = 'APPROVED'
+                LEFT JOIN v_result_classification c ON c.test_id = t.id AND c.run_id = ?
+                ORDER BY q.id, t.id""", runId);
+    }
+
     public List<Map<String, Object>> passRateByPriority(long runId) {
         return jdbc.queryForList("""
                 SELECT priority, total_results, passed, skipped, pass_rate_pct

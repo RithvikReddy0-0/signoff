@@ -120,11 +120,14 @@ public class RunRepository {
                 SELECT r.id AS result_id, r.test_id, t.title AS test_title, t.status AS test_status,
                        q.id AS requirement_id, q.priority, r.outcome, r.http_status, r.latency_ms, r.retry_passed,
                        JSON_VALUE(r.failure_detail, '$.message' RETURNING VARCHAR2(1000)) AS message,
-                       f.predicted_class, f.confidence, f.model_version, f.human_override, f.overridden_by
+                       f.predicted_class, f.confidence, f.model_version, f.human_override, f.overridden_by,
+                       c.effective_class, c.needs_review
                 FROM   test_results r
                 JOIN   test_cases t   ON t.id = r.test_id
                 JOIN   requirements q ON q.id = t.requirement_id
                 LEFT JOIN failure_triage f ON f.result_id = r.id
+                -- The classification the verdict actually uses (one definition, in the database).
+                LEFT JOIN v_result_classification c ON c.result_id = r.id
                 WHERE  r.run_id = ?
                 ORDER BY CASE r.outcome WHEN 'FAIL' THEN 1 WHEN 'ERROR' THEN 2 WHEN 'SKIPPED' THEN 3 ELSE 4 END,
                          q.priority, r.test_id""", runId);

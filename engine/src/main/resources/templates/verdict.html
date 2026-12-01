@@ -72,7 +72,7 @@
     </div>
 
     <h2>Requirements traceability</h2>
-    <p class="muted">Each requirement, its approved tests, and the latest result of each test.</p>
+    <p class="muted">Each requirement, its approved tests, and their result in this run.</p>
     <table>
         <thead><tr><th>Requirement</th><th>Priority</th><th>Test</th><th>Latest result</th></tr></thead>
         <tbody>
@@ -81,7 +81,8 @@
             <td th:text="${r['priority']}"></td>
             <td th:text="${r['test_title'] ?: 'No approved test'}"></td>
             <td><span th:if="${r['latest_outcome']}" class="badge" th:classappend="${r['latest_outcome']}" th:text="${r['latest_outcome']}"></span>
-                <span th:if="${r['latest_run_id']}" class="muted" th:text="'run ' + ${r['latest_run_id']}"></span></td>
+                <span th:if="${r['effective_class'] != null and r['effective_class'] != 'DEFECT'}" class="muted"
+                      th:text="${r['effective_class'] == 'BAD_TEST' ? 'test needs fixing' : 'environment problem'}"></span></td>
         </tr>
         </tbody>
     </table>

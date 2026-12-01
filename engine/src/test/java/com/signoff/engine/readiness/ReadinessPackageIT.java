@@ -111,14 +111,49 @@ class ReadinessPackageIT extends OracleTestBase {
     }
 
     @Test
-    void confidentEnvironmentOrBadTestFailuresDoNotBlock() throws Exception {
-        long run = runWithFailures(P1_TEST, P2_TEST);
-        triage(run, P1_TEST, "ENVIRONMENT", 0.92);
-        triage(run, P2_TEST, "BAD_TEST", 0.81);
+    void confidentEnvironmentOrBadTestFailuresDoNotBlockBelowP1() throws Exception {
+        long run = runWithFailures(P2_TEST, P3_TEST);
+        triage(run, P2_TEST, "ENVIRONMENT", 0.92);
+        triage(run, P3_TEST, "BAD_TEST", 0.81);
         Map<String, Object> v = verdict(readiness.evaluateRun(run));
         assertThat(v.get("VERDICT")).isEqualTo("GO");
         assertThat(summary(v).path("needs_attention_failures").asInt()).isEqualTo(2);
         assertThat(readiness.needsAttention(run)).hasSize(2);
+    }
+
+    @Test
+    void modelCannotDismissAP1FailureOnItsOwn() throws Exception {
+        // The Phase 4 finding: a real P1 defect predicted BAD_TEST with high confidence.
+        long run = runWithFailures(P1_TEST);
+        triage(run, P1_TEST, "BAD_TEST", 0.88);
+        Map<String, Object> v = verdict(readiness.evaluateRun(run));
+        assertThat(v.get("VERDICT")).isEqualTo("NO_GO");
+        assertThat(summary(v).path("needs_review_failures").asInt()).isEqualTo(1);
+        assertThat(readiness.blockers(run)).singleElement()
+                .satisfies(b -> assertThat(b.get("NEEDS_REVIEW")).isEqualTo("Y"));
+
+        // A named person can still decide it was the test: then it stops blocking.
+        jdbc.update("""
+                UPDATE failure_triage SET human_override = 'BAD_TEST', overridden_by = 'qa-lead'
+                WHERE result_id = (SELECT id FROM test_results WHERE run_id = ? AND test_id = ?)""", run, P1_TEST);
+        assertThat(verdict(readiness.evaluateRun(run)).get("VERDICT")).isEqualTo("GO");
+    }
+
+    @Test
+    void autoDismissFlagIsAnAuditedExitCriterion() {
+        long run = runWithFailures(P1_TEST);
+        triage(run, P1_TEST, "ENVIRONMENT", 0.95);
+        jdbc.update("UPDATE readiness_rules SET auto_dismiss_allowed = 'Y' WHERE priority = 'P1'");
+        try {
+            assertThat(verdict(readiness.evaluateRun(run)).get("VERDICT")).isEqualTo("GO");
+            Map<String, Object> audit = jdbc.queryForMap("""
+                    SELECT old_auto_dismiss_allowed, new_auto_dismiss_allowed FROM readiness_rules_audit
+                    ORDER BY id DESC FETCH FIRST 1 ROW ONLY""");
+            assertThat(audit.get("OLD_AUTO_DISMISS_ALLOWED")).isEqualTo("N");
+            assertThat(audit.get("NEW_AUTO_DISMISS_ALLOWED")).isEqualTo("Y");
+        } finally {
+            jdbc.update("UPDATE readiness_rules SET auto_dismiss_allowed = 'N' WHERE priority = 'P1'");
+        }
     }
 
     @Test

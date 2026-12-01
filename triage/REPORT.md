@@ -102,6 +102,10 @@ Macro-F1: **0.312**
 
 ## What this means for the product
 
+**Change made because of this report (migration V6):** P1 failures can no longer be dismissed by the model at any
+confidence. They count as DEFECT and are flagged for review until a named person overrides them (exit-criteria flag
+`auto_dismiss_allowed = 'N'` for P1, audited). With it, the B02 end-to-end run is NO_GO again.
+
 - The readiness package treats confidence below 0.6 as DEFECT and flags it for review. With this model about a
   quarter of held-out predictions fall below 0.6, but many wrong predictions are above it, so the threshold alone
   does not catch them.

@@ -224,7 +224,7 @@ public class UiController {
             model.addAttribute("blockers", readiness.blockers(id));
             model.addAttribute("attention", readiness.needsAttention(id));
         }
-        model.addAttribute("rtm", readiness.rtm());
+        model.addAttribute("rtm", readiness.rtmForRun(id));
         model.addAttribute("passRates", readiness.passRateByPriority(id));
         model.addAttribute("trend", readiness.defectTrend());
         return "verdict";
