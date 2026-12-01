@@ -93,3 +93,11 @@ Built:
 Not done:
 - Screenshots (placeholder in README).
 - The LLM eval numbers (needs a paid API key; `eval/REPORT.md` says how to run it).
+
+## After Phase 5 — P1 safety rule, screenshots and guide
+
+- **Migration V6**: new exit-criteria flag `readiness_rules.auto_dismiss_allowed` (audited by the trigger). `N` for P1: the triage model cannot clear a P1 failure, only a human override can. Package and classification view updated. 3 new Oracle tests (17 in total). Through docker compose the B02 run is NO_GO again. Cost: environment failures on P1 tests need a human confirmation (the flaky-environment run stays NO_GO until reviewed).
+- The verdict page's traceability table now shows the run's own results (it showed the latest result from any run).
+- The results page reads "needs review" and the effective class from `v_result_classification`, so it matches the verdict exactly.
+- Replayed four UAT cycles on a fresh database (`docs/screenshots/story_runs.json`): NO GO, NO GO, CONDITIONAL GO after review, GO. 10 screenshots in `docs/screenshots/`, captured with headless Edge.
+- `docs/SignOff_Guide.pdf` (17 pages; source `docs/guide/SignOff_Guide.html`): the problem, the parts and why they exist, the walkthrough, the project history, honest results and a glossary.

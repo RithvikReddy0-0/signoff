@@ -37,7 +37,15 @@ flowchart LR
 
 ## Screenshots
 
-_Placeholder: Requirements, Test review, Runs, Results and Go/No-Go pages._
+**Full illustrated guide (PDF): [docs/SignOff_Guide.pdf](docs/SignOff_Guide.pdf).** It covers what each part is, why it exists, a four-cycle UAT walkthrough and the project history.
+
+| | |
+|---|---|
+| ![Requirements](docs/screenshots/01-requirements.png) Requirements and coverage | ![Test review](docs/screenshots/02-test-review.png) Human test approval |
+| ![Runs](docs/screenshots/03-runs.png) Four UAT cycles | ![Cycle 2 results](docs/screenshots/06-cycle2-results-environment.png) Triage and human review |
+| ![NO GO](docs/screenshots/05-cycle1-verdict-no-go.png) Cycle 1: not ready | ![GO](docs/screenshots/10-cycle4-verdict-go.png) Cycle 4: ready to go live |
+
+The screenshots come from a replayed history of four UAT cycles (`docs/screenshots/story_runs.json`): NO GO, NO GO, CONDITIONAL GO after review, GO.
 
 ## Quickstart
 
@@ -64,7 +72,7 @@ cd triage; python -m pytest
 
 **Failure triage model** (from [triage/REPORT.md](triage/REPORT.md), rendered from `triage/reports/metrics.json`): gradient boosting, macro-F1 **0.464** out-of-fold over all 85 test cases (grouped 5-fold). ENVIRONMENT recall is 0.73 and BAD_TEST recall 0.64, but **DEFECT recall is only 0.12**. The data is synthetic: 320 runs, 17 approved tests and 68 mutants, with no LLM drafts.
 
-**Known limitation:** in the end-to-end check through `docker compose`, the B02 credit-limit defect was classified BAD_TEST with 88% confidence. The run was therefore judged GO instead of NO_GO. A failure's evidence alone often cannot tell a wrong test from a wrong system. Until the model is retrained on real labelled history, a test lead must review P1 failures the model does not call DEFECT. The human override does exactly that, and the verdict is re-evaluated.
+**Finding and fix:** in the first end-to-end check through `docker compose`, the B02 credit-limit defect (P1) was classified BAD_TEST with 88% confidence, and the run was judged GO instead of NO_GO. A failure's evidence alone often cannot tell a wrong test from a wrong system. Migration `V6` added an audited exit-criteria flag, `auto_dismiss_allowed`, set to `N` for P1: the model can no longer clear a P1 failure, only a named person can, through an override. Re-run end to end, B02 gives NO_GO again. The trade-off is that environment failures on P1 tests now need a quick human confirmation.
 
 **LLM test generation eval:** not run yet. It calls a paid API; see [eval/REPORT.md](eval/REPORT.md) for how to run it. No numbers are reported until it has been run.
 

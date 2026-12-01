@@ -1,0 +1,42 @@
+﻿[
+    {
+        "run":  1,
+        "label":  "UAT cycle 1 - first build from vendor",
+        "bugs":  "B01,B02,B05,B08",
+        "faults":  "",
+        "verdict_heading":  "Not ready to go live",
+        "failed_or_error_tests":  10,
+        "verdict_after_review":  "Not ready to go live",
+        "review_decisions":  ""
+    },
+    {
+        "run":  2,
+        "label":  "UAT cycle 2 - fixes for B01/B05/B08, unstable test environment",
+        "bugs":  "B02",
+        "faults":  "HTTP_503:0.08,TOKEN_EXPIRY:0.1",
+        "verdict_heading":  "Not ready to go live",
+        "failed_or_error_tests":  10,
+        "verdict_after_review":  "Not ready to go live",
+        "review_decisions":  "UAT lead: two P1 503 failures confirmed ENVIRONMENT; credit-limit failure confirmed DEFECT"
+    },
+    {
+        "run":  3,
+        "label":  "UAT cycle 3 - credit limit fixed, minor issues left",
+        "bugs":  "B07,B09",
+        "faults":  "",
+        "verdict_heading":  "Ready to go live",
+        "failed_or_error_tests":  2,
+        "verdict_after_review":  "Go live with conditions",
+        "review_decisions":  "UAT lead: pagination and currency failures (model said BAD_TEST at 99-100%) confirmed DEFECT"
+    },
+    {
+        "run":  4,
+        "label":  "UAT cycle 4 - release candidate",
+        "bugs":  "",
+        "faults":  "",
+        "verdict_heading":  "Ready to go live",
+        "failed_or_error_tests":  0,
+        "verdict_after_review":  "Ready to go live",
+        "review_decisions":  ""
+    }
+]

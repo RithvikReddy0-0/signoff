@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SignOff Guide</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  :root { --ink:#1b2333; --muted:#5b6475; --line:#d7dce5; --accent:#1f4e8c; --soft:#eef3fa; --go:#1e7a46; --cond:#a36a00; --nogo:#b3261e; }
+  * { box-sizing: border-box; }
+  body { font: 10.5pt/1.5 "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 0; }
+  h1 { font-size: 22pt; margin: 0 0 6pt; color: var(--accent); }
+  h2 { font-size: 15pt; color: var(--accent); margin: 18pt 0 6pt; border-bottom: 2px solid var(--soft); padding-bottom: 3pt; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; }
+  p { margin: 0 0 7pt; }
+  .page { page-break-after: always; }
+  .page:last-child { page-break-after: auto; }
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: center; }
+  .cover .kicker { color: var(--muted); letter-spacing: .12em; text-transform: uppercase; font-size: 9pt; }
+  .cover h1 { font-size: 40pt; margin: 6pt 0; }
+  .cover .sub { font-size: 15pt; color: var(--muted); max-width: 150mm; }
+  .cover .band { margin-top: 24pt; display: flex; gap: 8pt; }
+  .cover .band span { flex: 1; height: 8pt; border-radius: 4pt; }
+  .cover .meta { margin-top: 30pt; color: var(--muted); font-size: 10pt; }
+  table { width: 100%; border-collapse: collapse; margin: 6pt 0 10pt; font-size: 9.5pt; page-break-inside: avoid; }
+  th, td { text-align: left; padding: 4pt 6pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  .shot { margin: 8pt 0 4pt; border: 1px solid var(--line); border-radius: 4pt; overflow: hidden; page-break-inside: avoid; }
+  .shot { display: flex; justify-content: center; background: #f6f7f9; }
+  .shot img { display: block; max-width: 100%; max-height: 200mm; width: auto; height: auto; }
+  .shot.short img { max-height: 120mm; }
+  .cap { font-size: 8.5pt; color: var(--muted); margin: 2pt 0 10pt; }
+  .callout { background: var(--soft); border-left: 4px solid var(--accent); padding: 7pt 10pt; margin: 8pt 0; page-break-inside: avoid; }
+  .warn { background: #fdf3e1; border-left-color: var(--cond); }
+  .bad { background: #fbe9e7; border-left-color: var(--nogo); }
+  .pill { display: inline-block; padding: 0 7pt; border-radius: 8pt; font-size: 8.5pt; font-weight: 600; color: #fff; }
+  .pill.go { background: var(--go); } .pill.cond { background: var(--cond); } .pill.nogo { background: var(--nogo); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12pt; }
+  .timeline { border-left: 3px solid var(--accent); margin: 6pt 0 6pt 6pt; padding-left: 12pt; }
+  .timeline .item { margin-bottom: 9pt; page-break-inside: avoid; }
+  .timeline .item b { color: var(--accent); }
+  code { font-family: Consolas, monospace; font-size: 9pt; background: #f2f4f7; padding: 0 3pt; border-radius: 2pt; }
+  .small { font-size: 9pt; color: var(--muted); }
+  svg text { font-family: "Segoe UI", sans-serif; }
+  .toc li { margin-bottom: 3pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ COVER -->
+<section class="page cover">
+  <div class="kicker">Portfolio project · Oracle Associate Consultant application</div>
+  <h1>SignOff</h1>
+  <div class="sub">A UAT copilot for enterprise go-lives: from business requirements to an auditable
+    <b>GO / CONDITIONAL GO / NO GO</b> decision.</div>
+  <div class="band"><span style="background:var(--go)"></span><span style="background:var(--cond)"></span><span style="background:var(--nogo)"></span></div>
+  <div class="meta">
+    Project guide: what it is, why each part exists, and how it was built<br>
+    Rithvik Reddy · December 2026 · github.com/RithvikReddy0-0/signoff
+  </div>
+</section>
+
+<!-- ============================================================ CONTENTS + PROBLEM -->
+<section class="page">
+  <h2>Contents</h2>
+  <ol class="toc">
+    <li>The problem: why go-live decisions go wrong</li>
+    <li>What SignOff does, in seven steps</li>
+    <li>The parts, and why each one exists</li>
+    <li>A walkthrough: four UAT cycles, from NO GO to GO</li>
+    <li>How it was built: the project history</li>
+    <li>Results, honestly</li>
+    <li>Glossary: the terms in this guide</li>
+    <li>Running it yourself</li>
+  </ol>
+
+  <h2>1. The problem: why go-live decisions go wrong</h2>
+  <p>Every enterprise system (an ERP, a billing platform, an order-to-cash flow) ends its project with
+    <b>user acceptance testing (UAT)</b>. The business checks that the system does what it asked for, and a
+    steering committee decides whether it can <b>go live</b>. Three things make that hard:</p>
+  <table>
+    <tr><th style="width:28%">Pain point</th><th>What happens on real projects</th><th style="width:30%">What SignOff does about it</th></tr>
+    <tr><td><b>Test design is slow</b></td><td>Business analysts write requirements; consultants translate every acceptance criterion into test steps by hand.</td><td>An LLM drafts structured tests from each requirement; a person approves them.</td></tr>
+    <tr><td><b>Failures are noisy</b></td><td>A failed test may be a real defect, a badly written test, or a flaky environment. Sorting them eats a large share of each cycle.</td><td>A trained model classifies every failure; a person can overrule it.</td></tr>
+    <tr><td><b>The decision is subjective</b></td><td>Exit criteria exist on paper, but the call is made in a meeting from a spreadsheet, with no record of the rules used.</td><td>Exit criteria are data in Oracle; a PL/SQL package applies them and stores an audited verdict.</td></tr>
+  </table>
+  <div class="callout"><b>Design principle.</b> Machines draft and suggest; named people approve and overrule; the
+    database applies the agreed rules. When something is missing or uncertain, SignOff errs towards <i>not</i> going live.</div>
+</section>
+
+<!-- ============================================================ PIPELINE -->
+<section class="page">
+  <h2>2. What SignOff does, in seven steps</h2>
+  <svg viewBox="0 0 720 300" width="100%">
+    <defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1f4e8c"/></marker></defs>
+    <g font-size="12">
+      <rect x="10" y="20" width="160" height="58" rx="8" fill="#eef3fa" stroke="#1f4e8c"/><text x="90" y="44" text-anchor="middle" font-weight="600">1 Requirements</text><text x="90" y="62" text-anchor="middle" fill="#5b6475">15, prioritised P1-P3</text>
+      <rect x="190" y="20" width="160" height="58" rx="8" fill="#eef3fa" stroke="#1f4e8c"/><text x="270" y="44" text-anchor="middle" font-weight="600">2 LLM drafts tests</text><text x="270" y="62" text-anchor="middle" fill="#5b6475">JSON, schema-checked</text>
+      <rect x="370" y="20" width="160" height="58" rx="8" fill="#fdf3e1" stroke="#a36a00"/><text x="450" y="44" text-anchor="middle" font-weight="600">3 Human approves</text><text x="450" y="62" text-anchor="middle" fill="#5b6475">only approved tests count</text>
+      <rect x="550" y="20" width="160" height="58" rx="8" fill="#eef3fa" stroke="#1f4e8c"/><text x="630" y="44" text-anchor="middle" font-weight="600">4 Java engine runs</text><text x="630" y="62" text-anchor="middle" fill="#5b6475">against the system</text>
+      <rect x="550" y="130" width="160" height="58" rx="8" fill="#eef3fa" stroke="#1f4e8c"/><text x="630" y="154" text-anchor="middle" font-weight="600">5 ML triages failures</text><text x="630" y="172" text-anchor="middle" fill="#5b6475">defect / bad test / env.</text>
+      <rect x="370" y="130" width="160" height="58" rx="8" fill="#eef3fa" stroke="#1f4e8c"/><text x="450" y="154" text-anchor="middle" font-weight="600">6 PL/SQL decides</text><text x="450" y="172" text-anchor="middle" fill="#5b6475">exit criteria, audited</text>
+      <rect x="190" y="130" width="160" height="58" rx="8" fill="#eef3fa" stroke="#1f4e8c"/><text x="270" y="154" text-anchor="middle" font-weight="600">7 Dashboard</text><text x="270" y="172" text-anchor="middle" fill="#5b6475">verdict, blockers, RTM</text>
+      <rect x="10" y="130" width="160" height="58" rx="8" fill="#fff" stroke="#1e7a46" stroke-width="2"/><text x="90" y="154" text-anchor="middle" font-weight="700" fill="#1e7a46">GO / NO GO</text><text x="90" y="172" text-anchor="middle" fill="#5b6475">for the steering committee</text>
+      <g stroke="#1f4e8c" stroke-width="2" marker-end="url(#a)" fill="none">
+        <line x1="170" y1="49" x2="188" y2="49"/><line x1="350" y1="49" x2="368" y2="49"/><line x1="530" y1="49" x2="548" y2="49"/>
+        <line x1="630" y1="78" x2="630" y2="128"/><line x1="550" y1="159" x2="532" y2="159"/><line x1="370" y1="159" x2="352" y2="159"/><line x1="190" y1="159" x2="172" y2="159"/>
+      </g>
+      <rect x="370" y="225" width="160" height="50" rx="8" fill="#fdf3e1" stroke="#a36a00"/><text x="450" y="246" text-anchor="middle" font-weight="600">Human override</text><text x="450" y="263" text-anchor="middle" fill="#5b6475">always wins over the model</text>
+      <line x1="530" y1="250" x2="630" y2="190" stroke="#a36a00" stroke-width="2" stroke-dasharray="4 3"/>
+    </g>
+  </svg>
+  <p class="small">The two amber boxes are where people decide. Everything else is automated.</p>
+
+  <h3>Technology, and why each was chosen</h3>
+  <table>
+    <tr><th style="width:24%">Area</th><th style="width:30%">Choice</th><th>Why</th></tr>
+    <tr><td>Engine and UI</td><td>Java 21, Spring Boot 3, Thymeleaf</td><td>Standard enterprise stack; server-rendered pages keep the UI simple and easy to explain.</td></tr>
+    <tr><td>Database</td><td>Oracle 23ai (Free in Docker; Autonomous Database in the cloud)</td><td>The decision logic and its audit trail sit next to the data, where a DBA or auditor can read them.</td></tr>
+    <tr><td>DB access</td><td>Spring JDBC + Flyway</td><td>No ORM: every SQL statement is visible. Flyway versions the schema like code.</td></tr>
+    <tr><td>Machine learning</td><td>Python, pandas, scikit-learn, FastAPI</td><td>Small tabular model, served as a separate service so it can be retrained without redeploying Java.</td></tr>
+    <tr><td>LLM</td><td>Behind a Java <code>LlmClient</code> interface</td><td>Provider can be swapped (Anthropic now; an OCI Generative AI stub for clients who must keep data in Oracle Cloud).</td></tr>
+    <tr><td>Tests</td><td>JUnit 5, Testcontainers (real Oracle), pytest</td><td>Database logic is tested against a real Oracle, not a mock.</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ PARTS -->
+<section class="page">
+  <h2>3. The parts, and why each one exists</h2>
+
+  <h3>3.1 The system under test: "Acme Order-to-Cash"</h3>
+  <p>A small REST API that stands in for the client's system: customers, orders with credit-limit checks, a status
+    life-cycle, invoices with 18% tax, partial refunds, token login and duplicate-order protection. It exists so
+    SignOff has something real to judge. It can be broken on purpose in two different ways:</p>
+  <div class="two">
+    <div><b>12 seeded bugs</b> (real defects), switched on per run. Examples:
+      <table><tr><th>Bug</th><th>What breaks</th><th>Prio.</th></tr>
+        <tr><td>B01</td><td>Discount applied after tax</td><td>P1</td></tr>
+        <tr><td>B02</td><td>Order exactly at credit limit refused</td><td>P1</td></tr>
+        <tr><td>B05</td><td>Shipped order can be cancelled</td><td>P1</td></tr>
+        <tr><td>B07</td><td>Pagination drops an order</td><td>P3</td></tr>
+        <tr><td>B09</td><td>Order details lose the currency</td><td>P3</td></tr></table></div>
+    <div><b>4 environment faults</b> (not defects), with a probability:
+      <table><tr><th>Fault</th><th>Effect</th></tr>
+        <tr><td>LATENCY</td><td>2-8 s delay, client times out at 5 s</td></tr>
+        <tr><td>HTTP_503</td><td>Random "service unavailable"</td></tr>
+        <tr><td>TOKEN_EXPIRY</td><td>Login token already expired</td></tr>
+        <tr><td>MISSING_SEED</td><td>Discount codes not loaded</td></tr></table></div>
+  </div>
+  <p class="small">Why two kinds? Because telling them apart is the whole point of triage: a defect must block go-live,
+    an environment problem must not.</p>
+
+  <h3>3.2 Requirements and the human approval step</h3>
+  <p>Fifteen requirements written the way a business analyst would, each with a priority and numbered acceptance
+    criteria. The Requirements page shows whether each one has an approved test. The exit criteria require 100% of
+    P1 and 90% of P2 requirements to be covered before a GO is possible.</p>
+  <div class="shot"><img src="../screenshots/01-requirements.png"></div>
+  <div class="cap">Requirements page: priority, approved tests per requirement, and coverage against the exit criteria.</div>
+</section>
+
+<section class="page">
+  <div class="shot"><img src="../screenshots/02-test-review.png"></div>
+  <div class="cap">Test review: every test shows who wrote it and who approved it. Drafts stay inert until approved; editing a test sends it back to draft.</div>
+
+  <h3>3.3 The test runner</h3>
+  <p>Tests are JSON: a list of steps (call an endpoint, check status and fields, save values such as an order id for
+    later steps). Three ideas matter:</p>
+  <table>
+    <tr><th style="width:30%">Idea</th><th>What it means</th></tr>
+    <tr><td><b>Strategy pattern</b></td><td>A <code>TestStepRunner</code> interface with one class per step type: <code>RestStepRunner</code> calls the API, <code>DbStateStepRunner</code> checks what the system actually stored (for example: exactly one order after a duplicate submission). A new kind of check is a new class, not another if-branch.</td></tr>
+    <tr><td><b>Dependency order (Kahn's algorithm)</b></td><td>"Create order" needs "create customer" first. Tests form a graph; Kahn's algorithm repeatedly runs a test whose dependencies are all done. If tests wait on each other in a circle, it stops before running anything and names the cycle.</td></tr>
+    <tr><td><b>Skip and retry</b></td><td>If a dependency fails, its dependents are marked SKIPPED, not failed. A failed test is retried once; "passed on retry" is a strong hint of an environment problem.</td></tr>
+  </table>
+  <svg viewBox="0 0 700 120" width="100%">
+    <defs><marker id="b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#5b6475"/></marker></defs>
+    <g font-size="11">
+      <rect x="10" y="40" width="130" height="36" rx="6" fill="#dcf1e4" stroke="#1e7a46"/><text x="75" y="63" text-anchor="middle">T-CUST-CREATE</text>
+      <rect x="200" y="5" width="130" height="36" rx="6" fill="#dcf1e4" stroke="#1e7a46"/><text x="265" y="28" text-anchor="middle">T-ORDER-CREATE</text>
+      <rect x="200" y="75" width="130" height="36" rx="6" fill="#dcf1e4" stroke="#1e7a46"/><text x="265" y="98" text-anchor="middle">T-PRICING-DISCOUNT</text>
+      <rect x="400" y="5" width="140" height="36" rx="6" fill="#dcf1e4" stroke="#1e7a46"/><text x="470" y="28" text-anchor="middle">T-ORDER-CURRENCY</text>
+      <rect x="560" y="5" width="130" height="36" rx="6" fill="#dcf1e4" stroke="#1e7a46"/><text x="625" y="28" text-anchor="middle">T-UTC-TIMESTAMP</text>
+      <g stroke="#5b6475" stroke-width="1.5" marker-end="url(#b)" fill="none">
+        <path d="M140,52 L198,25"/><path d="M140,64 L198,92"/><path d="M330,23 L398,23"/><path d="M330,15 C430,-15 560,-10 600,4"/>
+      </g>
+      <text x="400" y="80" fill="#5b6475">If T-ORDER-CREATE fails (bug B08: 200 instead of 201),</text>
+      <text x="400" y="96" fill="#5b6475">the two tests that need its order are SKIPPED.</text>
+    </g>
+  </svg>
+</section>
+
+<section class="page">
+  <h3>3.4 Failure triage (machine learning)</h3>
+  <p>Every failed result is sent to a Python service that predicts <b>DEFECT</b>, <b>BAD_TEST</b> or
+    <b>ENVIRONMENT</b> with a confidence. Features are things the runner observed: which check failed, expected and
+    actual HTTP status, the API's error code, missing or extra fields, numeric difference, latency, timeout, whether
+    the retry passed, and the words in the error message. A test guards a <b>leakage rule</b>: the model may never
+    see which bugs or faults were switched on, or whether the test fails on a clean build, because that would be
+    reading the answer.</p>
+
+  <h3>3.5 The go-live decision (PL/SQL)</h3>
+  <p>The exit criteria are rows in an Oracle table, versioned and audited by a trigger. The package
+    <code>signoff_readiness.evaluate_run</code> applies them:</p>
+  <table>
+    <tr><th>Priority</th><th>Max defect rate</th><th>Max open defects</th><th>Min coverage</th><th>Model may dismiss a failure on its own?</th></tr>
+    <tr><td>P1 business-critical</td><td>0%</td><td>0</td><td>100%</td><td><b>No</b>: only a named person can</td></tr>
+    <tr><td>P2 important</td><td>10%</td><td>2</td><td>90%</td><td>Yes, if confidence is at least 0.6</td></tr>
+    <tr><td>P3 desirable</td><td>25%</td><td>5</td><td>70%</td><td>Yes, if confidence is at least 0.6</td></tr>
+  </table>
+  <p><span class="pill nogo">NO GO</span> if any P1 rule is broken &nbsp;
+     <span class="pill cond">CONDITIONAL GO</span> if only P2/P3 rules are broken &nbsp;
+     <span class="pill go">GO</span> otherwise.</p>
+  <p>Only approved tests count. A failure counts as a defect unless a person overrode it, or the model is at least
+    60% sure it is something else <i>and</i> that priority allows the model to dismiss failures. A nightly
+    <code>DBMS_SCHEDULER</code> job re-evaluates the latest run, and four analytical views feed the dashboard
+    (pass rate by priority, defect trend with window functions, traceability matrix, requirements at risk).</p>
+  <div class="callout warn"><b>Why P1 is special.</b> This rule was not in the original specification. It was added
+    after testing showed the model confidently mislabelling a real P1 defect. See section 5, "the B02 finding".</div>
+</section>
+
+<!-- ============================================================ STORY -->
+<section class="page">
+  <h2>4. A walkthrough: four UAT cycles, from NO GO to GO</h2>
+  <p>To show the tool the way a client would use it, four UAT cycles were replayed against the system. Each cycle is
+    a new build from the vendor (simulated with the seeded bugs), tested with the same 17 approved tests.</p>
+  <table>
+    <tr><th>Cycle</th><th>What was in the build</th><th>Verdict from the model</th><th>After the UAT lead's review</th></tr>
+    <tr><td>1</td><td>First build: bugs B01, B02, B05 (P1) and B08 (P2)</td><td><span class="pill nogo">NO GO</span></td><td><span class="pill nogo">NO GO</span></td></tr>
+    <tr><td>2</td><td>B01, B05, B08 fixed; B02 still there; unstable environment (503s, expiring tokens)</td><td><span class="pill nogo">NO GO</span></td><td><span class="pill nogo">NO GO</span>: two 503s confirmed as environment, credit limit confirmed as defect</td></tr>
+    <tr><td>3</td><td>Credit limit fixed; two minor P3 bugs (B07 pagination, B09 currency)</td><td><span class="pill go">GO</span></td><td><span class="pill cond">CONDITIONAL GO</span>: both failures confirmed as defects</td></tr>
+    <tr><td>4</td><td>Release candidate, no bugs</td><td><span class="pill go">GO</span></td><td><span class="pill go">GO</span></td></tr>
+  </table>
+  <p class="small">Source: <code>docs/screenshots/story_runs.json</code>, recorded while the screenshots were taken.</p>
+  <div class="shot"><img src="../screenshots/03-runs.png"></div>
+  <div class="cap">Runs page after the four cycles. The demo controls (bugs and faults) are tucked into a collapsible section.</div>
+</section>
+
+<section class="page">
+  <h3>Cycle 1: the first build</h3>
+  <p>Three business-critical bugs (wrong discount maths, credit limit off by one, cancelling shipped orders) and one P2 bug
+    (wrong HTTP status when an order is created). The verdict is NO GO, and the blocker list names the P1 requirements in
+    business language.</p>
+  <div class="shot"><img src="../screenshots/05-cycle1-verdict-no-go.png"></div>
+  <div class="cap">Cycle 1 Go/No-Go page: exit criteria per priority, the blockers, and traceability for this run.</div>
+</section>
+
+<section class="page">
+  <h3>Cycle 2: real defect plus a flaky environment</h3>
+  <p>Most fixes landed, but the test environment was unstable. The model recognised the 503 and expired-token failures as
+    environment problems, which is what it does best. It also labelled the remaining credit-limit failure "bad test"
+    with 99% confidence, which was wrong. Because P1 failures cannot be dismissed by the model, that failure stayed a
+    blocker. The UAT lead confirmed it as a defect and confirmed two P1 503s as environment problems. Each decision is
+    recorded with their name.</p>
+  <div class="shot short"><img src="../screenshots/06-cycle2-results-environment.png"></div>
+  <div class="cap">Cycle 2 results: model class, confidence, "needs review" flags, and the human decisions.</div>
+</section>
+
+<section class="page">
+  <h3>Cycle 3: only minor problems left</h3>
+  <p>Two P3 bugs remained. The model called both "bad test" with 99-100% confidence, so the first verdict was GO. A
+    reviewer checking the results saw that the pagination and currency failures were real and marked them as defects.
+    Two P3 failures out of four P3 tests is 50%, above the 25% allowed, so the verdict became <b>CONDITIONAL GO</b>:
+    go live only with an agreed fix date.</p>
+  <div class="shot short"><img src="../screenshots/08-cycle3-results-review.png"></div>
+  <div class="cap">Cycle 3 results after review.</div>
+</section>
+
+<section class="page">
+  <div class="shot"><img src="../screenshots/09-cycle3-verdict-conditional.png"></div>
+  <div class="cap">Cycle 3 verdict: P1 and P2 met, P3 over its failure limit. The defect trend at the bottom uses SQL window functions (LAG, rolling average).</div>
+</section>
+
+<section class="page">
+  <h3>Cycle 4: release candidate</h3>
+  <p>Every approved test passes, every exit criterion is met, and the traceability matrix shows each requirement with
+    its passing test. This page is what the steering committee signs.</p>
+  <div class="shot"><img src="../screenshots/10-cycle4-verdict-go.png"></div>
+  <div class="cap">Cycle 4: ready to go live.</div>
+</section>
+
+<!-- ============================================================ HISTORY -->
+<section class="page">
+  <h2>5. How it was built: the project history</h2>
+  <p>The project followed a written specification in five phases, each ending with tests and a commit. The interesting
+    part of any project is what did not go to plan, so the timeline includes the problems found and how each was handled.</p>
+  <div class="timeline">
+    <div class="item"><b>Phase 1, Foundations.</b> Maven multi-module build, the order-to-cash API with 12 bug switches and
+      4 fault types, 15 requirements, the Oracle schema in Flyway, docker compose.
+      <br><i>Decision:</i> discounts are fixed amounts (10.00 off), because with a percentage discount "before tax" and
+      "after tax" give the same total and bug B01 would be undetectable. Prices were picked to hit edge cases: 3.75 &times; 18% = 0.675,
+      which rounds differently HALF_UP and HALF_DOWN (bug B03).</div>
+    <div class="item"><b>Phase 2, Engine and PL/SQL.</b> The runner, 17 hand-written tests, the readiness package, audit trigger,
+      scheduler job and views, tested against a real Oracle in a container.
+      <br><i>Problems found:</i> the testing library could not talk to the newer Docker engine (upgraded it); the audit trigger
+      used <code>INSERTING</code> inside SQL, which Oracle only allows in PL/SQL; a JSON object method was called inside
+      an INSERT, also not allowed. Each was caught by the integration tests on the first run.
+      <br><i>Decision:</i> 17 tests instead of "about 10", because the exit criteria need every P1 and P2 requirement covered before a GO is possible.</div>
+    <div class="item"><b>Phase 3, LLM test generation.</b> The <code>LlmClient</code> interface, three prompt strategies (zero-shot,
+      few-shot, few-shot plus boundary tests), schema validation with retries that feed the errors back, a response cache,
+      and the eval harness.
+      <br><i>Decision:</i> the paid eval was <b>not run</b>, to avoid API costs. All logic is tested with a scripted fake model,
+      and the eval report says plainly that it has no numbers yet.</div>
+    <div class="item"><b>Phase 4, Triage model.</b> 320 automated runs produced 22,365 labelled failures, collapsed to 1,072
+      distinct ones before training.
+      <br><i>Problem found:</i> one hand-written test changed an order that other tests also used, so it failed only when run
+      next to them. The test was fixed to create its own order.
+      <br><b>The B02 finding:</b> run end to end, the model labelled the real credit-limit defect "bad test" at 88% confidence,
+      and the verdict became GO. A go-live gate that can be talked out of a P1 defect is not acceptable.</div>
+    <div class="item"><b>The fix (migration V6).</b> A new exit-criteria flag, <code>auto_dismiss_allowed</code>, set to "N" for P1:
+      the model may still suggest, but only a named person can clear a P1 failure. The flag is audited like every other
+      rule. Re-run end to end: B02 is <span class="pill nogo">NO GO</span> again. The cost is that environment failures on
+      P1 tests now need a quick human confirmation, which is the right trade for a go-live gate.</div>
+    <div class="item"><b>Phase 5, UI, deployment and docs.</b> Five pages, an Oracle Cloud Always Free deployment guide
+      (Autonomous Database over mTLS with a wallet, compute VM, firewall), the technical design document, a demo
+      script, and this guide.</div>
+  </div>
+</section>
+
+<!-- ============================================================ RESULTS -->
+<section class="page">
+  <h2>6. Results, honestly</h2>
+  <table>
+    <tr><th>What</th><th>Result</th><th>Where it comes from</th></tr>
+    <tr><td>System under test</td><td>26 tests pass: each bug changes behaviour, the clean system is correct</td><td><code>./mvnw -pl sut test</code></td></tr>
+    <tr><td>Engine logic</td><td>29 unit tests pass (graph ordering, runner, generator retries, parsing)</td><td><code>./mvnw test</code></td></tr>
+    <tr><td>Oracle logic</td><td>17 integration tests pass on a real Oracle: GO, CONDITIONAL GO, NO GO, low confidence, overrides, P1 rule, audit, views, scheduler, end-to-end</td><td><code>./mvnw verify</code></td></tr>
+    <tr><td>Bug detection by approved tests</td><td>All 12 seeded bugs make at least one approved test fail</td><td><code>EndToEndRunIT</code></td></tr>
+    <tr><td>Triage model</td><td>Macro-F1 0.464 (out-of-fold); recall: environment 0.73, bad test 0.64, <b>defect 0.12</b></td><td><code>triage/reports/metrics.json</code></td></tr>
+    <tr><td>LLM prompt comparison</td><td><b>Not run</b> (paid API); harness ready and tested</td><td><code>eval/REPORT.md</code></td></tr>
+  </table>
+  <div class="two">
+    <div>
+      <img src="../../triage/reports/reliability.png" style="width:100%">
+      <div class="cap">Reliability plot: when the model says 90%+, it was right only about half the time on held-out data. It is over-confident.</div>
+    </div>
+    <div>
+      <div class="callout bad"><b>Why the model struggles with defects.</b> A bug that returns 200 instead of 201 and a test that
+        wrongly expects 201 produce exactly the same failure. The one fact that separates them, "does this test also fail
+        on a good build?", is the forbidden leakage feature. Real history (has this test ever passed before?) is the
+        recommended next feature.</div>
+      <div class="callout">The product handles this weakness by design: P1 failures cannot be dismissed by the model,
+        uncertain predictions count as defects, and every classification can be overruled by a named person.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ GLOSSARY -->
+<section class="page">
+  <h2>7. Glossary</h2>
+  <table>
+    <tr><th style="width:26%">Term</th><th>Meaning in this project</th></tr>
+    <tr><td>UAT</td><td>User acceptance testing: the business checks the system against its requirements before go-live.</td></tr>
+    <tr><td>Go-live</td><td>Switching the new system on for real business use.</td></tr>
+    <tr><td>Acceptance criterion (AC)</td><td>A single, checkable statement inside a requirement, e.g. "an order exactly at the credit limit is accepted".</td></tr>
+    <tr><td>P1 / P2 / P3</td><td>Business priority: critical, important, desirable.</td></tr>
+    <tr><td>Exit criteria</td><td>The agreed rules that must hold to leave UAT and go live (failure rate, open defects, coverage per priority).</td></tr>
+    <tr><td>RTM</td><td>Requirements traceability matrix: each requirement, the tests that check it, and their results.</td></tr>
+    <tr><td>Coverage</td><td>Share of requirements of a priority with at least one approved test.</td></tr>
+    <tr><td>DEFECT / BAD_TEST / ENVIRONMENT</td><td>Why a test failed: the system is wrong / the test is wrong / the test environment misbehaved.</td></tr>
+    <tr><td>Seeded bug, fault</td><td>A defect switched on deliberately in the demo system; an environment problem switched on deliberately.</td></tr>
+    <tr><td>Mutant test</td><td>A copy of a good test with one wrong expectation, used to teach the model what a bad test looks like.</td></tr>
+    <tr><td>Leakage</td><td>Letting a model see information it would not have in real use, which makes it look better than it is.</td></tr>
+    <tr><td>Macro-F1, recall, calibration</td><td>Model quality measures: balance of precision and recall across classes; share of real cases found; whether "80% sure" really means right 80% of the time.</td></tr>
+    <tr><td>Kahn's algorithm</td><td>A way to order tasks so each runs after the ones it depends on, detecting circular dependencies.</td></tr>
+    <tr><td>Flyway migration</td><td>A numbered SQL script that changes the database schema; applied once, in order, and recorded.</td></tr>
+    <tr><td>PL/SQL package</td><td>Oracle's way to group stored procedures and functions; here it holds the go-live logic.</td></tr>
+    <tr><td>DBMS_SCHEDULER</td><td>Oracle's built-in job scheduler; runs the nightly re-evaluation.</td></tr>
+    <tr><td>Autonomous Database, wallet, mTLS</td><td>Oracle's managed cloud database; the wallet holds the certificates; mTLS means both sides prove who they are.</td></tr>
+    <tr><td>Testcontainers</td><td>Starts a real Oracle database in Docker for each test run, so database code is tested for real.</td></tr>
+  </table>
+
+  <h2>8. Running it yourself</h2>
+  <p>Needs Docker. From the repository folder: copy <code>.env.example</code> to <code>.env</code>, set
+    <code>ORACLE_PASSWORD</code>, run <code>docker compose up --build</code>, and open <code>http://localhost:8090</code>.
+    No API key is needed to run tests and get verdicts; a key is only needed to draft new tests with the LLM.
+    Cloud deployment on Oracle's Always Free tier is described step by step in <code>deploy/OCI.md</code>.</p>
+</section>
+
+</body>
+</html>
