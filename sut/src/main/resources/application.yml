@@ -1,0 +1,23 @@
+server:
+  port: ${SUT_PORT:8081}
+
+spring:
+  application:
+    name: acme-o2c-sut
+  jackson:
+    # Money must stay as written (29.50, not 29.5) so business users recognise the numbers.
+    generator:
+      write-bigdecimal-as-plain: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+sut:
+  server-zone: Asia/Kolkata
+  auth:
+    client-id: uat-client
+    client-secret: uat-secret
+    token-ttl-minutes: 30

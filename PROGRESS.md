@@ -1,0 +1,24 @@
+# Progress
+
+## Phase 1 — Foundations
+
+Status: done
+
+Built:
+- Maven multi-module skeleton (`sut`, `engine`) with the Maven wrapper.
+- `sut/`: Acme Order-to-Cash API with every endpoint from the spec, bug toggles B01–B12 (`SUT_BUGS` or `POST /__admin/bugs`) and fault toggles (`SUT_FAULTS` or `POST /__admin/faults`).
+- SUT tests: one test per seeded bug (clean behaviour first, then the bug changes it) plus clean-behaviour and fault tests. 26 tests, all passing (`./mvnw -pl sut test`).
+- `requirements/requirements.md`: 15 requirements (5 P1, 6 P2, 4 P3). Each seeded bug breaks at least one acceptance criterion.
+- Flyway migrations `V1__schema.sql` (all tables) and `V2__audit_trigger_and_seed_rules.sql` (audit trigger, default rules).
+- `docker-compose.yml` for Oracle Free, SUT, triage service and app.
+
+Decisions:
+- Discount codes are fixed amounts (FLAT10, FLAT50). With a percentage discount, "before tax" and "after tax" give the same total, so B01 could not be detected.
+- Catalogue prices are chosen to hit edge cases: CABLE-1 at 3.75 gives tax 0.675, which separates HALF_UP from HALF_DOWN (B03).
+- B12 ("server local time"): the SUT formats times in a configured server zone (`sut.server-zone`, default Asia/Kolkata). Containers run in UTC, so using the real local zone would hide the bug.
+- MISSING_SEED is rolled when reference data is loaded (startup, fault change, reset), matching "missing at startup".
+- TOKEN_EXPIRY issues a token that is already expired, so the next call gets `401 TOKEN_EXPIRED`.
+- `test_runs` has extra `status`, `total_tests`, `completed_tests` columns so the Run page can show progress.
+- The audit trigger lives in V2 with the seed rules, so the seed inserts are audited too.
+- The SUT's "DB state" for `DbStateStepRunner` is a read-only endpoint, `GET /__admin/state/{entity}?field=value`, because the SUT is in-memory.
+- The schema is applied by the engine's Flyway on startup; the migrations are checked against a real Oracle Free container by the Testcontainers tests in Phase 2.
