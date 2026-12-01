@@ -1,16 +1,17 @@
 # Build context is the repo root: the engine jar also packages db/migration,
-# requirements/ and eval/prompts/ from there.
+# requirements/ and eval/prompts/ from there. -am also builds the sut module,
+# which the engine's end-to-end test depends on.
 FROM maven:3.9.9-eclipse-temurin-21 AS build
 WORKDIR /src
 COPY pom.xml .
 COPY sut/pom.xml sut/
 COPY engine/pom.xml engine/
-RUN mvn -q -pl engine dependency:go-offline
+COPY sut/src sut/src
 COPY engine/src engine/src
 COPY db db
 COPY requirements requirements
 COPY eval/prompts eval/prompts
-RUN mvn -q -pl engine package -DskipTests
+RUN mvn -q -pl engine -am package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app

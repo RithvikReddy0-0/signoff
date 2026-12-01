@@ -1,0 +1,44 @@
+﻿Test pool: 85 tests (17 approved, 0 drafts, 68 mutants)
+Tests failing on the clean SUT: 68
+  20/320 runs, 1405 labelled failures, 62s
+  40/320 runs, 2811 labelled failures, 170s
+  60/320 runs, 4227 labelled failures, 476s
+  80/320 runs, 5614 labelled failures, 596s
+  100/320 runs, 7021 labelled failures, 866s
+  120/320 runs, 8388 labelled failures, 1209s
+  140/320 runs, 9724 labelled failures, 1345s
+  160/320 runs, 11096 labelled failures, 1483s
+  180/320 runs, 12504 labelled failures, 1599s
+  200/320 runs, 13925 labelled failures, 1862s
+  220/320 runs, 15309 labelled failures, 1964s
+  240/320 runs, 16739 labelled failures, 2117s
+  260/320 runs, 18140 labelled failures, 2217s
+  280/320 runs, 19572 labelled failures, 2327s
+  300/320 runs, 20966 labelled failures, 2471s
+  320/320 runs, 22365 labelled failures, 2620s
+{
+  "runs": 320,
+  "seed": 7,
+  "test_pool": 85,
+  "pool_by_source": {
+    "mutant": 68,
+    "approved": 17
+  },
+  "tests_failing_on_clean": 68,
+  "rows": 22365,
+  "label_counts": {
+    "BAD_TEST": 21114,
+    "DEFECT": 737,
+    "ENVIRONMENT": 514
+  },
+  "distinct_tests_by_label": {
+    "BAD_TEST": 68,
+    "DEFECT": 14,
+    "ENVIRONMENT": 17
+  },
+  "label_by_source": {
+    "approved/DEFECT": 737,
+    "approved/ENVIRONMENT": 514,
+    "mutant/BAD_TEST": 21114
+  }
+}

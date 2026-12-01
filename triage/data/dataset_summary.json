@@ -1,0 +1,26 @@
+{
+  "runs": 320,
+  "seed": 7,
+  "test_pool": 85,
+  "pool_by_source": {
+    "mutant": 68,
+    "approved": 17
+  },
+  "tests_failing_on_clean": 68,
+  "rows": 22365,
+  "label_counts": {
+    "BAD_TEST": 21114,
+    "DEFECT": 737,
+    "ENVIRONMENT": 514
+  },
+  "distinct_tests_by_label": {
+    "BAD_TEST": 68,
+    "DEFECT": 14,
+    "ENVIRONMENT": 17
+  },
+  "label_by_source": {
+    "approved/DEFECT": 737,
+    "approved/ENVIRONMENT": 514,
+    "mutant/BAD_TEST": 21114
+  }
+}

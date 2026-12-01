@@ -1,0 +1,14 @@
+# Profile "oci": Oracle Autonomous Database (Always Free) over mTLS with the downloaded wallet.
+# Activate with SPRING_PROFILES_ACTIVE=oci. See deploy/OCI.md.
+spring:
+  datasource:
+    # signoff_low is the TNS alias from tnsnames.ora in the wallet (low = fewest resources, fine for this app).
+    # TNS_ADMIN points the driver at the unzipped wallet folder: tnsnames.ora, cwallet.sso, ojdbc.properties.
+    url: jdbc:oracle:thin:@${ADB_TNS_ALIAS:signoff_low}?TNS_ADMIN=${TNS_ADMIN:/wallet}
+    username: ${DB_USER:SIGNOFF}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: 3
+  flyway:
+    # On ADB the schema user is created by ADMIN beforehand (deploy/OCI.md step 3).
+    enabled: true
