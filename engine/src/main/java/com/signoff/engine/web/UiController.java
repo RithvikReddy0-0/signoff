@@ -28,7 +28,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** The five server-rendered pages. Controllers stay thin: they read, call one service, redirect. */
+/**
+ * The five server-rendered screens. Controllers stay thin: they read, call one service,
+ * and pre-compute only what a template should not (sums, bar widths), then redirect on POST.
+ */
 @Controller
 public class UiController {
 
@@ -60,24 +63,36 @@ public class UiController {
 
     @GetMapping("/")
     public String home() {
-        return "redirect:/requirements";
+        return "redirect:/runs";
     }
 
-    // ------------------------------------------------------------ 1. Requirements
+    // ------------------------------------------------------------ Requirements
 
     @GetMapping("/requirements")
     public String requirements(Model model) {
-        model.addAttribute("rows", requirements.coverageOverview());
-        Map<String, Double> coverage = new TreeMap<>();
-        for (String p : List.of("P1", "P2", "P3")) {
-            coverage.put(p, readiness.coveragePct(p));
+        List<Map<String, Object>> rows = requirements.coverageOverview();
+        model.addAttribute("rows", rows);
+        List<Map<String, Object>> coverage = new ArrayList<>();
+        for (Map<String, Object> rule : readiness.activeRules()) {
+            String p = (String) rule.get("PRIORITY");
+            long total = rows.stream().filter(r -> p.equals(r.get("PRIORITY"))).count();
+            long covered = rows.stream().filter(r -> p.equals(r.get("PRIORITY")) && num(r.get("APPROVED_TESTS")) > 0).count();
+            Map<String, Object> c = new LinkedHashMap<>();
+            c.put("priority", p);
+            c.put("covered", covered);
+            c.put("total", total);
+            c.put("pct", readiness.coveragePct(p));
+            c.put("required", num(rule.get("MIN_COVERAGE_PCT")));
+            coverage.add(c);
         }
         model.addAttribute("coverage", coverage);
-        model.addAttribute("rules", readiness.activeRules());
+        model.addAttribute("coveredCount", rows.stream().filter(r -> num(r.get("APPROVED_TESTS")) > 0).count());
+        model.addAttribute("failingCount", rows.stream().filter(r -> num(r.get("FAILING")) > 0).count());
+        model.addAttribute("ruleVersion", readiness.activeRules().isEmpty() ? "-" : readiness.activeRules().get(0).get("RULE_SET_VERSION"));
         return "requirements";
     }
 
-    // ------------------------------------------------------------ 2. Test review
+    // ------------------------------------------------------------ Test review
 
     @GetMapping("/tests")
     public String tests(@RequestParam(required = false) String req, Model model) {
@@ -87,12 +102,20 @@ public class UiController {
         model.addAttribute("requirements", all);
         model.addAttribute("selected", selected);
         model.addAttribute("promptVersions", PromptLibrary.VERSIONS);
+        Map<String, Long> testsPerReq = new TreeMap<>();
+        for (TestCase t : tests.findAll()) {
+            if (!"REJECTED".equals(t.status())) {
+                testsPerReq.merge(t.requirementId(), 1L, Long::sum);
+            }
+        }
+        model.addAttribute("testsPerReq", testsPerReq);
         if (selected != null) {
             List<Map<String, Object>> rows = new ArrayList<>();
             for (TestCase t : tests.findByRequirement(selected.id())) {
                 Map<String, Object> m = new LinkedHashMap<>();
                 m.put("test", t);
                 m.put("pretty", pretty(t.definitionJson()));
+                m.put("steps", steps(t.definitionJson()));
                 rows.add(m);
             }
             model.addAttribute("rows", rows);
@@ -121,7 +144,7 @@ public class UiController {
             flash.addFlashAttribute("error", "Enter your name: approvals are recorded against a person.");
         } else {
             tests.approve(id, reviewer.trim());
-            flash.addFlashAttribute("message", id + " approved by " + reviewer.trim());
+            flash.addFlashAttribute("message", id + " approved by " + reviewer.trim() + ".");
         }
         return "redirect:/tests?req=" + t.requirementId();
     }
@@ -145,7 +168,7 @@ public class UiController {
             } else {
                 TestDefinition def = validator.parse(node);
                 tests.updateDefinition(id, def.title(), node.toString(), def.dependsOn());
-                flash.addFlashAttribute("message", id + " saved and moved back to DRAFT for a fresh approval.");
+                flash.addFlashAttribute("message", id + " saved and moved back to draft for a fresh approval.");
             }
         } catch (Exception e) {
             flash.addFlashAttribute("error", "Not saved: " + e.getMessage());
@@ -153,16 +176,30 @@ public class UiController {
         return "redirect:/tests?req=" + t.requirementId();
     }
 
-    // ------------------------------------------------------------ 3. Run
+    // ------------------------------------------------------------ Runs (the overview)
 
     @GetMapping("/runs")
-    public String runs(Model model) {
+    public String runs(Model model) throws Exception {
         List<Map<String, Object>> all = runs.runs();
         model.addAttribute("runs", all);
         model.addAttribute("bugs", BUGS);
         model.addAttribute("faults", FAULTS);
         model.addAttribute("approvedCount", tests.findByStatus("APPROVED").size());
         model.addAttribute("anyRunning", all.stream().anyMatch(r -> "RUNNING".equals(r.get("STATUS"))));
+
+        // The cycle strip: the last six runs, oldest first, so the story reads left to right.
+        List<Map<String, Object>> cycles = new ArrayList<>(all.subList(0, Math.min(6, all.size())));
+        java.util.Collections.reverse(cycles);
+        model.addAttribute("cycles", cycles);
+
+        Map<String, Object> latest = all.stream().filter(r -> r.get("VERDICT") != null).findFirst().orElse(null);
+        model.addAttribute("latest", latest);
+        if (latest != null) {
+            long id = num(latest.get("ID"));
+            var verdict = readiness.latestVerdict(id).orElseThrow();
+            model.addAttribute("latestSummary", json.convertValue(json.readTree(verdict.get("SUMMARY_JSON").toString()), Map.class));
+            model.addAttribute("latestBlockers", readiness.blockers(id).size());
+        }
         return "runs";
     }
 
@@ -178,18 +215,28 @@ public class UiController {
                 faults.put(f, Double.parseDouble(value));
             }
         }
-        long id = runService.startRun(new RunRequest(bugs, faults, label.isBlank() ? "UAT" : label));
-        flash.addFlashAttribute("message", "Run " + id + " started.");
+        long id = runService.startRun(new RunRequest(bugs, faults, label.isBlank() ? "UAT run" : label));
+        flash.addFlashAttribute("message", "Run " + id + " started. The verdict appears here when it finishes.");
         return "redirect:/runs";
     }
 
-    // ------------------------------------------------------------ 4. Results and triage
+    // ------------------------------------------------------------ Results and triage
 
     @GetMapping("/runs/{id}/results")
     public String results(@PathVariable long id, Model model) {
         model.addAttribute("run", runs.run(id).orElseThrow());
-        model.addAttribute("results", runs.results(id));
+        List<Map<String, Object>> results = runs.results(id);
+        model.addAttribute("results", results);
         model.addAttribute("classes", List.of("DEFECT", "BAD_TEST", "ENVIRONMENT"));
+        long failures = results.stream().filter(r -> isFailure(r.get("OUTCOME"))).count();
+        model.addAttribute("total", results.size());
+        model.addAttribute("failures", failures);
+        model.addAttribute("needReview", results.stream().filter(r -> "Y".equals(r.get("NEEDS_REVIEW"))).count());
+        model.addAttribute("defects", results.stream().filter(r -> "DEFECT".equals(r.get("EFFECTIVE_CLASS"))).count());
+        model.addAttribute("dismissed", results.stream()
+                .filter(r -> "BAD_TEST".equals(r.get("EFFECTIVE_CLASS")) || "ENVIRONMENT".equals(r.get("EFFECTIVE_CLASS"))).count());
+        model.addAttribute("skipped", results.stream().filter(r -> "SKIPPED".equals(r.get("OUTCOME"))).count());
+        model.addAttribute("verdict", readiness.latestVerdict(id).orElse(null));
         return "results";
     }
 
@@ -197,18 +244,18 @@ public class UiController {
     public String override(@PathVariable long id, @PathVariable long resultId, @RequestParam String humanClass,
                            @RequestParam String reviewer, RedirectAttributes flash) {
         if (reviewer.isBlank()) {
-            flash.addFlashAttribute("error", "Enter your name: overrides are recorded against a person.");
+            flash.addFlashAttribute("error", "Enter your name: decisions are recorded against a person.");
             return "redirect:/runs/" + id + "/results";
         }
         if (runs.overrideTriage(resultId, humanClass, reviewer.trim()) == 0) {
             runs.overrideUntriaged(resultId, humanClass, reviewer.trim());
         }
         runService.reevaluate(id);
-        flash.addFlashAttribute("message", "Classification updated and readiness re-evaluated.");
+        flash.addFlashAttribute("message", "Decision recorded and the verdict re-evaluated.");
         return "redirect:/runs/" + id + "/results";
     }
 
-    // ------------------------------------------------------------ 5. Go / No-Go
+    // ------------------------------------------------------------ Go / No-Go
 
     @GetMapping("/runs/{id}/verdict")
     public String verdict(@PathVariable long id, Model model) throws Exception {
@@ -217,17 +264,66 @@ public class UiController {
         model.addAttribute("verdict", verdict.orElse(null));
         if (verdict.isPresent()) {
             JsonNode summary = json.readTree(verdict.get().get("SUMMARY_JSON").toString());
-            List<Map<String, Object>> priorities = new ArrayList<>();
-            summary.path("priorities").forEach(p -> priorities.add(json.convertValue(p, Map.class)));
-            model.addAttribute("priorities", priorities);
+            List<Map<String, Object>> gate = new ArrayList<>();
+            summary.path("priorities").forEach(p -> {
+                Map<String, Object> g = json.convertValue(p, Map.class);
+                // Bars on a 0-100% scale; the tick marks the agreed limit.
+                g.put("failFill", Math.min(100, p.path("fail_pct").asDouble()));
+                g.put("failOver", p.path("fail_pct").asDouble() > p.path("max_fail_pct").asDouble());
+                g.put("covOver", p.path("coverage_pct").asDouble() < p.path("min_coverage_pct").asDouble());
+                gate.add(g);
+            });
+            model.addAttribute("gate", gate);
             model.addAttribute("summary", json.convertValue(summary, Map.class));
             model.addAttribute("blockers", readiness.blockers(id));
             model.addAttribute("attention", readiness.needsAttention(id));
         }
         model.addAttribute("rtm", readiness.rtmForRun(id));
-        model.addAttribute("passRates", readiness.passRateByPriority(id));
-        model.addAttribute("trend", readiness.defectTrend());
+        List<Map<String, Object>> trend = readiness.defectTrend();
+        long max = Math.max(1, trend.stream().mapToLong(t -> num(t.get("DEFECTS"))).max().orElse(1));
+        trend.forEach(t -> t.put("HEIGHT", Math.round(100.0 * num(t.get("DEFECTS")) / max)));
+        model.addAttribute("trend", trend.subList(Math.max(0, trend.size() - 8), trend.size()));
+        model.addAttribute("runId", id);
         return "verdict";
+    }
+
+    // ------------------------------------------------------------ helpers
+
+    private static boolean isFailure(Object outcome) {
+        return "FAIL".equals(outcome) || "ERROR".equals(outcome);
+    }
+
+    private static long num(Object o) {
+        return o instanceof Number n ? n.longValue() : 0;
+    }
+
+    /** A readable summary of each step for reviewers: method, path and what it expects. */
+    private List<Map<String, String>> steps(String definitionJson) {
+        List<Map<String, String>> out = new ArrayList<>();
+        try {
+            for (JsonNode s : json.readTree(definitionJson).path("steps")) {
+                Map<String, String> m = new LinkedHashMap<>();
+                boolean state = "db_state".equals(s.path("type").asText());
+                m.put("method", state ? "STATE" : s.path("method").asText());
+                m.put("path", state ? s.path("entity").asText() + " " + s.path("filter").toString() : s.path("path").asText());
+                JsonNode e = s.path("expect");
+                List<String> expect = new ArrayList<>();
+                if (e.has("status")) {
+                    expect.add(e.path("status").asText());
+                }
+                if (e.has("count")) {
+                    expect.add("count " + e.path("count").asText());
+                }
+                if (e.path("json").size() > 0) {
+                    expect.add(e.path("json").size() + (e.path("json").size() == 1 ? " check" : " checks"));
+                }
+                m.put("expect", String.join(" · ", expect));
+                out.add(m);
+            }
+        } catch (Exception ignored) {
+            // stored definitions are validated on insert
+        }
+        return out;
     }
 
     private String pretty(String text) {

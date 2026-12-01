@@ -230,7 +230,7 @@
   </table>
   <p class="small">Source: <code>docs/screenshots/story_runs.json</code>, recorded while the screenshots were taken.</p>
   <div class="shot"><img src="../screenshots/03-runs.png"></div>
-  <div class="cap">Runs page after the four cycles. The demo controls (bugs and faults) are tucked into a collapsible section.</div>
+  <div class="cap">Runs, the home screen: the latest verdict first, the four cycles as "the road to go-live", every run, and a panel to start the next one (demo switches for bugs and faults are folded away).</div>
 </section>
 
 <section class="page">
@@ -239,7 +239,7 @@
     (wrong HTTP status when an order is created). The verdict is NO GO, and the blocker list names the P1 requirements in
     business language.</p>
   <div class="shot"><img src="../screenshots/05-cycle1-verdict-no-go.png"></div>
-  <div class="cap">Cycle 1 Go/No-Go page: exit criteria per priority, the blockers, and traceability for this run.</div>
+  <div class="cap">Cycle 1 Go/No-Go page. The gate shows P1's defect rate at 80% against a limit of 0% (the tick). Blockers and the "needs attention" list sit beside the traceability matrix.</div>
 </section>
 
 <section class="page">
@@ -308,6 +308,12 @@
       the model may still suggest, but only a named person can clear a P1 failure. The flag is audited like every other
       rule. Re-run end to end: B02 is <span class="pill nogo">NO GO</span> again. The cost is that environment failures on
       P1 tests now need a quick human confirmation, which is the right trade for a go-live gate.</div>
+    <div class="item"><b>Interface redesign.</b> The screens were restyled as an "audit ledger" in the visual language of
+      my other work (the Deep Field Edition site): bone paper ground, near-black ink, Geist for text, Geist Mono for every
+      figure so columns line up like a ledger, and Instrument Serif kept for the wordmark and the verdict sentence. Colour
+      appears only where it means something (the verdict, a breached limit, the selected run). New elements: <i>the gate</i>,
+      which draws each priority's defect rate and coverage against the agreed limit, and <i>the road to go-live</i>, the
+      cycles as one line. Checked with an automated design inspector at desktop, tablet and phone widths (no failures).</div>
     <div class="item"><b>Phase 5, UI, deployment and docs.</b> Five pages, an Oracle Cloud Always Free deployment guide
       (Autonomous Database over mTLS with a wallet, compute VM, firewall), the technical design document, a demo
       script, and this guide.</div>

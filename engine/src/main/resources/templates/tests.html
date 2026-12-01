@@ -1,65 +1,92 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{layout :: head('Test review')}"></head>
 <body>
-<header th:replace="~{layout :: nav('tests')}"></header>
-<main>
-    <h1>Test review</h1>
-    <p class="lead">Drafted tests do nothing until a person approves them. Only approved tests count toward sign-off.</p>
-    <div th:replace="~{layout :: flash}"></div>
+<header th:replace="~{layout :: topbar('Test review')}"></header>
+<div class="app">
+<aside th:replace="~{layout :: side('tests')}"></aside>
+<main class="canvas"><div class="page">
 
-    <div class="grid">
-        <div class="side card">
-            <a th:each="r : ${requirements}" th:href="@{/tests(req=${r.id})}"
-               th:classappend="${selected != null and selected.id == r.id} ? 'active'">
-                <span th:text="${r.id}">REQ</span> <span class="muted" th:text="${r.priority}">P1</span>
-            </a>
-        </div>
-
-        <div th:if="${selected}">
-            <div class="card">
-                <h2 style="margin-top:0" th:text="${selected.id} + ' — ' + ${selected.title}">title</h2>
-                <p th:text="${selected.description}">description</p>
-                <ul><li th:each="ac : ${selected.acceptanceCriteria}"><strong th:text="${ac.id}">AC1</strong>: <span th:text="${ac.text}"></span></li></ul>
-                <form method="post" th:action="@{/tests/generate}">
-                    <input type="hidden" name="requirementId" th:value="${selected.id}">
-                    Draft tests with prompt
-                    <select name="promptVersion"><option th:each="v : ${promptVersions}" th:value="${v}" th:text="${v}"></option></select>
-                    <button type="submit" class="secondary">Draft tests</button>
-                    <span class="muted">Uses the configured LLM (or its cached answer).</span>
-                </form>
-            </div>
-
-            <p th:if="${#lists.isEmpty(rows)}" class="muted">No tests yet for this requirement.</p>
-            <div class="card" th:each="row : ${rows}" th:with="t=${row['test']}">
-                <div>
-                    <strong th:text="${t.id}">T-1</strong>
-                    <span class="badge" th:classappend="${t.status}" th:text="${t.status}">DRAFT</span>
-                    <span th:text="${t.title}">title</span>
-                </div>
-                <div class="muted">
-                    Written by <span th:text="${t.generatedBy}"></span>
-                    <span th:if="${t.promptVersion}"> with prompt <span th:text="${t.promptVersion}"></span></span>
-                    <span th:if="${t.approvedBy}"> · approved by <span th:text="${t.approvedBy}"></span>
-                        on <span th:text="${#temporals.format(t.approvedAt, 'yyyy-MM-dd HH:mm')}"></span></span>
-                </div>
-                <details style="margin:8px 0">
-                    <summary>View or edit the test definition</summary>
-                    <form method="post" th:action="@{/tests/{id}/edit(id=${t.id})}">
-                        <textarea name="definition" rows="16" th:text="${row['pretty']}"></textarea>
-                        <button type="submit" class="secondary">Save changes (returns to draft)</button>
-                    </form>
-                </details>
-                <form class="inline" method="post" th:action="@{/tests/{id}/approve(id=${t.id})}" th:if="${t.status != 'APPROVED'}">
-                    <input type="text" name="reviewer" placeholder="Your name" required>
-                    <button type="submit">Approve</button>
-                </form>
-                <form class="inline" method="post" th:action="@{/tests/{id}/reject(id=${t.id})}" th:if="${t.status != 'REJECTED'}">
-                    <button type="submit" class="danger">Reject</button>
-                </form>
-            </div>
+    <div class="title-row">
+        <div>
+            <div class="crumb"><a th:href="@{/requirements}">Requirements</a><span th:if="${selected}" th:text="' / ' + ${selected.id}"></span></div>
+            <h1>Test review</h1>
+            <p class="finding" th:if="${draftCount > 0}"><b th:text="${draftCount} + (${draftCount == 1} ? ' draft is' : ' drafts are') + ' waiting for sign-off.'"></b> A draft does not count until a named person approves it.</p>
+            <p class="finding" th:if="${draftCount == 0}">Nothing is waiting for sign-off. Every test below has been approved or rejected by a named person.</p>
         </div>
     </div>
-</main>
+    <div th:replace="~{layout :: flash}"></div>
+
+    <div class="review">
+        <nav class="panel req-list" aria-label="Requirements">
+            <a th:each="r : ${requirements}" th:href="@{/tests(req=${r.id})}"
+               th:attr="aria-current=${selected != null and selected.id == r.id} ? 'page' : null">
+                <span class="id" th:text="${r.id}">REQ</span>
+                <span class="t" th:text="${r.title}">title</span>
+                <span class="num muted" style="font-size:12px" th:text="${testsPerReq.get(r.id) ?: 0}"></span>
+            </a>
+        </nav>
+
+        <div class="stack" th:if="${selected}">
+            <section class="panel" aria-labelledby="sel-h">
+                <div class="panel-head">
+                    <h2 id="sel-h" th:text="${selected.title}">title</h2>
+                    <span class="pill" th:text="${selected.priority}">P1</span>
+                </div>
+                <div class="panel-body">
+                    <p style="margin:0 0 12px" th:text="${selected.description}">description</p>
+                    <ul class="ac">
+                        <li th:each="ac : ${selected.acceptanceCriteria}"><span class="id" th:text="${ac.id}">AC1</span><span th:text="${ac.text}"></span></li>
+                    </ul>
+                    <form method="post" th:action="@{/tests/generate}" class="inline" style="margin-top:14px">
+                        <input type="hidden" name="requirementId" th:value="${selected.id}">
+                        <label class="muted" for="pv" style="font-size:13px">Draft more tests with prompt</label>
+                        <select id="pv" name="promptVersion"><option th:each="v : ${promptVersions}" th:value="${v}" th:text="${v}"></option></select>
+                        <button type="submit" class="btn secondary small">Draft tests</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="tests-h">
+                <div class="panel-head"><h2 id="tests-h">Tests for this requirement</h2>
+                    <span class="meta" th:text="${#lists.size(rows)} + (${#lists.size(rows) == 1} ? ' test' : ' tests')"></span></div>
+                <p class="empty" th:if="${#lists.isEmpty(rows)}" style="margin:0 var(--card-pad) 20px">No tests yet. Draft some, or add a hand-written fixture.</p>
+                <article class="test" th:each="row : ${rows}" th:with="t=${row['test']}">
+                    <div class="test-head">
+                        <b th:text="${t.title}">title</b>
+                        <span class="pill" th:classappend="${t.status}" th:text="${t.status == 'APPROVED' ? 'Approved' : (t.status == 'DRAFT' ? 'Draft' : 'Rejected')}"></span>
+                    </div>
+                    <div class="muted" style="font-size:12px;margin-top:4px">
+                        <span class="id" style="font-size:12px" th:text="${t.id}"></span> ·
+                        written by <span th:text="${t.generatedBy == 'HUMAN' ? 'a person' : t.generatedBy}"></span><span th:if="${t.promptVersion}" th:text="' with prompt ' + ${t.promptVersion}"></span>
+                        <span th:if="${t.approvedBy}"> · approved by <span th:text="${t.approvedBy}"></span>
+                            on <span class="num" th:text="${#temporals.format(t.approvedAt, 'yyyy-MM-dd')}"></span></span>
+                    </div>
+                    <ol class="steps">
+                        <li th:each="s : ${row['steps']}"><span class="m" th:text="${s['method']}"></span>
+                            <span class="p" th:text="${s['path']}"></span><span class="e" th:text="${s['expect']}"></span></li>
+                    </ol>
+                    <div class="test-actions">
+                        <form class="inline" method="post" th:action="@{/tests/{id}/approve(id=${t.id})}" th:if="${t.status != 'APPROVED'}">
+                            <input type="text" name="reviewer" placeholder="Your name" required th:attr="aria-label='Your name to approve ' + ${t.id}">
+                            <button type="submit" class="btn small">Approve</button>
+                        </form>
+                        <form class="inline" method="post" th:action="@{/tests/{id}/reject(id=${t.id})}" th:if="${t.status != 'REJECTED'}">
+                            <button type="submit" class="btn danger small">Reject</button>
+                        </form>
+                        <details style="flex-basis:100%">
+                            <summary class="muted" style="font-size:13px">Edit the definition</summary>
+                            <form method="post" th:action="@{/tests/{id}/edit(id=${t.id})}" class="stack" style="margin-top:8px;gap:8px">
+                                <textarea name="definition" rows="14" th:text="${row['pretty']}" th:attr="aria-label='Definition of ' + ${t.id}"></textarea>
+                                <div><button type="submit" class="btn secondary small">Save (returns it to draft)</button></div>
+                            </form>
+                        </details>
+                    </div>
+                </article>
+            </section>
+        </div>
+    </div>
+</div></main>
+</div>
 </body>
 </html>

@@ -22,3 +22,7 @@ __pycache__/
 # OS
 .DS_Store
 Thumbs.db
+
+# design inspector working files (the dealt direction.json is kept)
+.taste-skill/inspect/
+

@@ -1,50 +1,119 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{layout :: head('Runs')}"></head>
 <body>
-<header th:replace="~{layout :: nav('runs')}"></header>
-<main>
+<header th:replace="~{layout :: topbar('Runs')}"></header>
+<div class="app">
+<aside th:replace="~{layout :: side('runs')}"></aside>
+<main class="canvas"><div class="page">
     <meta th:if="${anyRunning}" http-equiv="refresh" content="3">
-    <h1>Test runs</h1>
-    <p class="lead">Run every approved test (<span th:text="${approvedCount}">0</span> today) against the system and get a go-live verdict.</p>
+
+    <div class="title-row">
+        <div>
+            <div class="crumb">Order-to-Cash go-live</div>
+            <h1>Runs</h1>
+            <p class="finding" th:if="${latest != null}">
+                <span th:text="'Run ' + ${latest['id']} + ', ' + ${latest['environment_label']}">Run</span>:
+                <b th:switch="${latest['verdict']}">
+                    <span th:case="'GO'">ready to go live.</span>
+                    <span th:case="'CONDITIONAL_GO'">go live only with an agreed fix date.</span>
+                    <span th:case="*">not ready to go live.</span></b>
+            </p>
+            <p class="finding" th:if="${latest == null}">No run has finished yet. Run the approved tests to get a first verdict.</p>
+        </div>
+        <form method="post" th:action="@{/runs}">
+            <input type="hidden" name="label" value="UAT run">
+            <button class="btn" type="submit" th:text="'Run ' + ${approvedCount} + ' approved tests'">Run approved tests</button>
+        </form>
+    </div>
     <div th:replace="~{layout :: flash}"></div>
 
-    <form class="card" method="post" th:action="@{/runs}">
-        <h2 style="margin-top:0">Start a run</h2>
-        <p>Label <input type="text" name="label" placeholder="e.g. UAT cycle 2"></p>
-        <details>
-            <summary>Demo controls: switch on seeded bugs or environment problems</summary>
-            <p class="muted">Bugs are real defects in the system. Faults are environment problems that are not the system's fault.</p>
-            <div class="checks">
-                <label th:each="b : ${bugs}"><input type="checkbox" name="bugs" th:value="${b}"> <span th:text="${b}"></span></label>
-            </div>
-            <div class="checks">
-                <label th:each="f : ${faults}"><span th:text="${f}"></span> probability
-                    <input type="text" size="4" th:name="'fault_' + ${f}" placeholder="0"></label>
-            </div>
-        </details>
-        <p><button type="submit">Run approved tests</button></p>
-    </form>
+    <!-- The answer: the latest verdict, read first. -->
+    <section class="panel verdict" th:if="${latest != null}" th:classappend="${latest['verdict']}" aria-labelledby="latest-h">
+        <div>
+            <div class="verdict-stamp"><span class="seal"></span>
+                <span id="latest-h" th:switch="${latest['verdict']}">
+                    <span th:case="'GO'">GO</span><span th:case="'CONDITIONAL_GO'">CONDITIONAL GO</span><span th:case="*">NO GO</span></span>
+                <span class="muted" style="font-weight:400" th:text="'· run ' + ${latest['id']}"></span></div>
+            <p class="statement" th:switch="${latest['verdict']}">
+                <span th:case="'GO'">Ready to go live.</span>
+                <span th:case="'CONDITIONAL_GO'">Go live, with conditions.</span>
+                <span th:case="*">Not ready to go live.</span></p>
+            <p class="reason" th:switch="${latest['verdict']}">
+                <span th:case="'GO'">Every approved test passed its business checks and all exit criteria are met.</span>
+                <span th:case="'CONDITIONAL_GO'">Business-critical requirements pass; some lower-priority criteria are below target.</span>
+                <span th:case="*">At least one business-critical exit criterion is not met.</span>
+                <a class="text-link" th:href="@{/runs/{id}/verdict(id=${latest['id']})}" style="margin-left:6px">See why →</a></p>
+        </div>
+        <div class="facts">
+            <div>Tests run<b th:text="${latest['total_tests']}">0</b></div>
+            <div>Blockers<b th:text="${latestBlockers}">0</b></div>
+            <div>Need review<b th:text="${latestSummary['needs_review_failures']}">0</b></div>
+        </div>
+    </section>
 
-    <table>
-        <thead><tr><th>Run</th><th>Started</th><th>Label</th><th>Bugs</th><th>Faults</th><th>Progress</th><th>Verdict</th><th></th></tr></thead>
-        <tbody>
-        <tr th:each="r : ${runs}">
-            <td th:text="${r['id']}">1</td>
-            <td th:text="${#dates.format(r['started_at'], 'yyyy-MM-dd HH:mm')}"></td>
-            <td th:text="${r['environment_label']}"></td>
-            <td th:text="${r['sut_bugs']}"></td>
-            <td th:text="${r['sut_faults']}"></td>
-            <td><span class="badge" th:classappend="${r['status'] == 'FAILED'} ? 'bad'" th:text="${r['status']}"></span>
-                <span th:text="${r['completed_tests']} + ' / ' + ${r['total_tests']}"></span></td>
-            <td><span th:if="${r['verdict']}" class="badge" th:classappend="${r['verdict']}" th:text="${r['verdict']}"></span></td>
-            <td>
-                <a th:href="@{/runs/{id}/results(id=${r['id']})}">Results</a> ·
-                <a th:href="@{/runs/{id}/verdict(id=${r['id']})}">Go/No-Go</a>
-            </td>
-        </tr>
-        </tbody>
-    </table>
-</main>
+    <!-- Signature: the UAT cycles as one ledger line, left to right. -->
+    <section class="section" th:if="${!#lists.isEmpty(cycles)}" aria-labelledby="cycles-h">
+        <div class="panel-head"><h2 id="cycles-h">The road to go-live</h2><span class="meta" th:text="'Last ' + ${#lists.size(cycles)} + ' runs'"></span></div>
+        <div class="panel cycles">
+            <a class="cycle" th:each="c : ${cycles}" th:href="@{/runs/{id}/verdict(id=${c['id']})}"
+               th:attr="aria-current=${latest != null and c['id'] == latest['id']} ? 'true' : null">
+                <div class="n" th:text="'Run ' + ${c['id']}">Run 1</div>
+                <div class="label" th:text="${c['environment_label']}">label</div>
+                <span class="pill" th:if="${c['verdict']}" th:classappend="${c['verdict']}"
+                      th:text="${c['verdict'] == 'CONDITIONAL_GO' ? 'Conditional' : (c['verdict'] == 'NO_GO' ? 'No go' : 'Go')}"></span>
+                <span class="pill RUNNING" th:if="${c['verdict'] == null}" th:text="${c['status'] == 'RUNNING' ? 'Running' : c['status']}"></span>
+            </a>
+        </div>
+    </section>
+
+    <div class="row-2-1 section">
+        <section aria-labelledby="all-h">
+            <div class="panel-head" style="padding:0 0 10px"><h2 id="all-h">All runs</h2><span class="meta" th:text="${#lists.size(runs)} + ' runs'"></span></div>
+            <div class="panel" style="padding:4px var(--card-pad) 8px">
+                <p class="empty" th:if="${#lists.isEmpty(runs)}" style="margin:12px 0">No runs yet.</p>
+                <table th:unless="${#lists.isEmpty(runs)}" class="wide-table">
+                    <thead><tr><th>Run</th><th>What was tested</th><th class="num hide-phone">Started</th><th class="num">Tests</th><th>Verdict</th></tr></thead>
+                    <tbody>
+                    <tr class="link-row" th:each="r : ${runs}">
+                        <td class="id" th:text="${r['id']}">1</td>
+                        <td><a th:href="@{/runs/{id}/verdict(id=${r['id']})}" th:text="${r['environment_label']}">label</a>
+                            <span class="sub">
+                                <span th:text="${r['sut_bugs'] != null ? 'Bugs ' + r['sut_bugs'] : 'No seeded bugs'}"></span><span th:if="${r['sut_faults']}" th:text="' · faults ' + ${r['sut_faults']}"></span>
+                                · <a th:href="@{/runs/{id}/results(id=${r['id']})}" style="font-weight:400">results</a></span></td>
+                        <td class="num hide-phone" th:text="${#dates.format(r['started_at'], 'yyyy-MM-dd HH:mm')}"></td>
+                        <td class="num" th:text="${r['completed_tests']} + ' /' + ${r['total_tests']}"></td>
+                        <td><span class="pill" th:if="${r['verdict']}" th:classappend="${r['verdict']}"
+                                  th:text="${r['verdict'] == 'CONDITIONAL_GO' ? 'Conditional' : (r['verdict'] == 'NO_GO' ? 'No go' : 'Go')}"></span>
+                            <span class="pill RUNNING" th:unless="${r['verdict']}" th:text="${r['status'] == 'RUNNING' ? 'Running' : 'Failed'}"></span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section aria-labelledby="start-h" style="position:sticky;top:24px">
+            <div class="panel-head" style="padding:0 0 10px"><h2 id="start-h">Start a run</h2></div>
+            <form class="panel stack" method="post" th:action="@{/runs}" style="padding:18px var(--card-pad) 20px">
+                <label class="field">Label
+                    <input type="text" name="label" placeholder="UAT cycle 5 - hotfix build"></label>
+                <details>
+                    <summary>Demo switches</summary>
+                    <p class="muted" style="font-size:13px;margin:8px 0">Seeded bugs are real defects in the system under test. Faults are environment problems.</p>
+                    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px 10px;font-family:var(--mono);font-size:13px">
+                        <label th:each="b : ${bugs}"><input type="checkbox" name="bugs" th:value="${b}"> <span th:text="${b}"></span></label>
+                    </div>
+                    <div class="stack" style="gap:8px;margin-top:12px">
+                        <label th:each="f : ${faults}" style="display:flex;justify-content:space-between;align-items:center;font-size:13px">
+                            <span th:text="${f == 'HTTP_503' ? 'HTTP 503' : (f == 'TOKEN_EXPIRY' ? 'Token expiry' : (f == 'MISSING_SEED' ? 'Missing seed data' : 'Latency'))}"></span>
+                            <input type="text" inputmode="decimal" size="5" th:name="'fault_' + ${f}" placeholder="0.00" th:attr="aria-label=${f} + ' probability'"></label>
+                    </div>
+                </details>
+                <button class="btn secondary" type="submit">Start run</button>
+            </form>
+        </section>
+    </div>
+</div></main>
+</div>
 </body>
 </html>

@@ -1,52 +1,80 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{layout :: head('Results')}"></head>
 <body>
-<header th:replace="~{layout :: nav('runs')}"></header>
-<main>
-    <h1>Results of run <span th:text="${run['id']}"></span></h1>
-    <p class="lead">Each failure is classified as a product <b>defect</b>, a <b>bad test</b> or an <b>environment</b> problem.
-        Predictions under 60% confidence count as defects until a person reviews them. For business-critical
-        (P1) requirements the model can never dismiss a failure on its own: it stays a defect until a person decides.
-        <a th:href="@{/runs/{id}/verdict(id=${run['id']})}">See the go-live verdict →</a></p>
+<header th:replace="~{layout :: topbar('Results')}"></header>
+<div class="app">
+<aside th:replace="~{layout :: side('results')}"></aside>
+<main class="canvas"><div class="page">
+
+    <div class="title-row">
+        <div>
+            <div class="crumb"><a th:href="@{/runs}">Runs</a> / <span th:text="'Run ' + ${run['id']}"></span></div>
+            <h1 th:text="'Results and triage · run ' + ${run['id']}">Results</h1>
+            <p class="finding" th:if="${needReview > 0}"><b th:text="${needReview} + (${needReview == 1} ? ' failure needs' : ' failures need') + ' your decision.'"></b>
+                Until you decide, each one counts against go-live.</p>
+            <p class="finding" th:if="${needReview == 0 and failures > 0}">Every failure has a decision. <span th:text="${defects}"></span> counted as defects.</p>
+            <p class="finding" th:if="${failures == 0}">Every test passed in this run.</p>
+        </div>
+        <a class="btn" th:href="@{/runs/{id}/verdict(id=${run['id']})}">Open the verdict</a>
+    </div>
     <div th:replace="~{layout :: flash}"></div>
 
-    <table>
-        <thead><tr><th>Test</th><th>Req.</th><th>Outcome</th><th>What happened</th><th>Model says</th><th>Human decision</th></tr></thead>
-        <tbody>
-        <tr th:each="r : ${results}">
-            <td><b th:text="${r['test_id']}"></b><br><span class="muted" th:text="${r['test_title']}"></span></td>
-            <td th:text="${r['requirement_id']} + ' ' + ${r['priority']}"></td>
-            <td><span class="badge" th:classappend="${r['outcome']}" th:text="${r['outcome']}"></span>
-                <div class="muted" th:if="${r['retry_passed'] == 'Y'}">passed on retry</div></td>
-            <td th:text="${r['message']}"></td>
-            <td>
-                <span th:if="${r['predicted_class']}">
-                    <span class="badge" th:classappend="${r['predicted_class']}" th:text="${r['predicted_class']}"></span>
-                    <span th:text="${#numbers.formatPercent(r['confidence'], 1, 0)}"></span>
-                </span>
-                <div th:if="${r['needs_review'] == 'Y'}">
-                    <span class="badge warn">needs review</span>
-                    <span class="muted" th:if="${r['effective_class'] == 'DEFECT' and r['predicted_class'] != null and r['predicted_class'] != 'DEFECT'}">counted as defect until reviewed</span>
-                </div>
-                <span th:if="${r['predicted_class'] == null and (r['outcome'] == 'FAIL' or r['outcome'] == 'ERROR')}"
-                      class="badge warn">not classified: counted as defect</span>
-            </td>
-            <td>
-                <div th:if="${r['human_override']}">
-                    <span class="badge" th:classappend="${r['human_override']}" th:text="${r['human_override']}"></span>
-                    by <span th:text="${r['overridden_by']}"></span>
-                </div>
-                <form th:if="${r['outcome'] == 'FAIL' or r['outcome'] == 'ERROR'}" method="post"
-                      th:action="@{/runs/{id}/results/{rid}/override(id=${run['id']},rid=${r['result_id']})}">
-                    <select name="humanClass"><option th:each="c : ${classes}" th:value="${c}" th:text="${c}"></option></select>
-                    <input type="text" name="reviewer" placeholder="Your name" size="10" required>
-                    <button type="submit" class="secondary">Set</button>
-                </form>
-            </td>
-        </tr>
-        </tbody>
-    </table>
-</main>
+    <section class="panel kpis" aria-label="Run summary">
+        <div class="kpi"><div class="label">Tests run</div><div class="value" th:text="${total}">0</div>
+            <div class="sub" th:text="${skipped} + ' skipped after a failed dependency'"></div></div>
+        <div class="kpi"><div class="label">Failed</div><div class="value" th:text="${failures}">0</div>
+            <div class="sub">each retried once before being counted</div></div>
+        <div class="kpi"><div class="label">Need a decision</div><div class="value" th:text="${needReview}" th:style="${needReview > 0} ? 'color:var(--warning)'">0</div>
+            <div class="sub">P1, unsure, or unclassified</div></div>
+        <div class="kpi"><div class="label">Count against go-live</div><div class="value" th:text="${defects}">0</div>
+            <div class="sub" th:text="${dismissed} + ' set aside as test or environment'"></div></div>
+    </section>
+
+    <section class="section" aria-labelledby="res-h">
+        <div class="panel-head"><h2 id="res-h">Every result</h2>
+            <span class="meta">Model suggestions are advice. A person's decision always wins and is recorded.</span></div>
+        <div class="panel" style="padding:4px var(--card-pad) 8px">
+            <table class="results-table">
+                <thead><tr><th>Test</th><th>Outcome</th><th>What happened</th><th>Model suggests</th><th>Decision</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${results}" th:with="failed=${r['outcome'] == 'FAIL' or r['outcome'] == 'ERROR'}">
+                    <td style="min-width:200px"><span th:text="${r['test_title']}"></span>
+                        <span class="sub"><span class="id" style="font-size:12px" th:text="${r['test_id']}"></span> · <span th:text="${r['requirement_id']} + ' ' + ${r['priority']}"></span></span></td>
+                    <td><span class="pill" th:classappend="${r['outcome']}" th:text="${r['outcome']}"></span>
+                        <span class="sub" th:if="${r['retry_passed'] == 'Y'}">passed on retry</span></td>
+                    <td style="max-width:300px"><span th:text="${r['message']}" th:class="${r['message'] == null} ? 'dash'">—</span></td>
+                    <td>
+                        <th:block th:if="${r['predicted_class']}">
+                            <span class="pill" th:classappend="${r['predicted_class']}"
+                                  th:text="${r['predicted_class'] == 'BAD_TEST' ? 'Bad test' : (r['predicted_class'] == 'ENVIRONMENT' ? 'Environment' : 'Defect')}"></span>
+                            <span class="num" style="font-size:13px;margin-left:4px" th:text="${#numbers.formatPercent(r['confidence'], 1, 0)}"></span>
+                        </th:block>
+                        <span class="dash" th:if="${r['predicted_class'] == null and failed}">Not classified</span>
+                        <span class="dash" th:if="${!failed}">—</span>
+                        <span class="sub" th:if="${r['needs_review'] == 'Y' and r['effective_class'] == 'DEFECT' and r['predicted_class'] != null and r['predicted_class'] != 'DEFECT'}">counted as a defect until reviewed</span>
+                    </td>
+                    <td style="min-width:250px">
+                        <div th:if="${r['human_override']}" style="margin-bottom:6px">
+                            <span class="pill" th:classappend="${r['human_override']}"
+                                  th:text="${r['human_override'] == 'BAD_TEST' ? 'Bad test' : (r['human_override'] == 'ENVIRONMENT' ? 'Environment' : 'Defect')}"></span>
+                            <span class="muted" style="font-size:12px" th:text="'by ' + ${r['overridden_by']}"></span></div>
+                        <span class="pill warn" th:if="${r['needs_review'] == 'Y'}" style="margin-bottom:6px">Needs your decision</span>
+                        <form th:if="${failed}" class="inline decide" method="post"
+                              th:action="@{/runs/{id}/results/{rid}/override(id=${run['id']},rid=${r['result_id']})}">
+                            <select name="humanClass" th:attr="aria-label='Class for ' + ${r['test_id']}">
+                                <option value="DEFECT">Defect</option><option value="BAD_TEST">Bad test</option><option value="ENVIRONMENT">Environment</option></select>
+                            <input type="text" name="reviewer" placeholder="Your name" required th:attr="aria-label='Your name for ' + ${r['test_id']}">
+                            <button type="submit" class="btn secondary small">Decide</button>
+                        </form>
+                        <span class="dash" th:unless="${failed}">—</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div></main>
+</div>
 </body>
 </html>

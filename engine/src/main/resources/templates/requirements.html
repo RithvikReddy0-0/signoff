@@ -1,43 +1,57 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:replace="~{layout :: head('Requirements')}"></head>
 <body>
-<header th:replace="~{layout :: nav('requirements')}"></header>
-<main>
-    <h1>Business requirements</h1>
-    <p class="lead">What the system must do before it can go live, and whether each requirement has an approved test.</p>
+<header th:replace="~{layout :: topbar('Requirements')}"></header>
+<div class="app">
+<aside th:replace="~{layout :: side('requirements')}"></aside>
+<main class="canvas"><div class="page">
 
-    <div class="card">
-        <strong>Requirements with an approved test:</strong>
-        <span th:each="c : ${coverage}" style="margin-left:18px">
-            <span th:text="${c.key}">P1</span>
-            <span th:text="${#numbers.formatDecimal(c.value, 1, 0)} + '%'">100%</span>
-        </span>
-        <div class="muted" style="margin-top:6px">
-            Exit criteria (rule set <span th:text="${rules[0]['rule_set_version']}">v1</span>):
-            <span th:each="r : ${rules}" style="margin-right:14px">
-                <span th:text="${r['priority']}"></span> needs
-                <span th:text="${r['min_coverage_pct']} + '%'"></span> coverage
-            </span>
+    <div class="title-row">
+        <div>
+            <div class="crumb">Order-to-Cash go-live</div>
+            <h1>Requirements</h1>
+            <p class="finding"><b th:text="${coveredCount} + ' of ' + ${#lists.size(rows)} + ' requirements'"></b> have an approved test<span th:if="${failingCount > 0}" th:text="'; ' + ${failingCount} + ' failed in their latest run'"></span>.</p>
         </div>
+        <a class="btn secondary" th:href="@{/tests}">Review tests</a>
     </div>
 
-    <table>
-        <thead><tr><th>ID</th><th>Requirement</th><th>Priority</th><th class="num">Approved tests</th><th class="num">Drafts to review</th><th>Status</th></tr></thead>
-        <tbody>
-        <tr th:each="r : ${rows}">
-            <td><a th:href="@{/tests(req=${r['id']})}" th:text="${r['id']}">REQ-001</a></td>
-            <td th:text="${r['title']}">title</td>
-            <td><span class="badge" th:text="${r['priority']}">P1</span></td>
-            <td class="num" th:text="${r['approved_tests']}">1</td>
-            <td class="num" th:text="${r['draft_tests']}">0</td>
-            <td>
-                <span th:if="${r['approved_tests'] > 0}" class="badge ok">Covered</span>
-                <span th:unless="${r['approved_tests'] > 0}" class="badge bad">Not covered</span>
-            </td>
-        </tr>
-        </tbody>
-    </table>
-</main>
+    <!-- Coverage against the exit criteria, one cell per priority -->
+    <section class="panel kpis" aria-label="Coverage by priority">
+        <div class="kpi" th:each="c : ${coverage}">
+            <div class="label" th:text="${c['priority'] == 'P1' ? 'P1 business-critical' : (c['priority'] == 'P2' ? 'P2 important' : 'P3 desirable')}"></div>
+            <div class="value"><span th:text="${c['covered']}"></span><small th:text="' /' + ${c['total']} + ' covered'"></small></div>
+            <div class="bar" style="margin-top:10px"><div class="fill" th:classappend="${c['pct'] < c['required']} ? 'over'" th:style="'width:' + ${c['pct']} + '%'"></div>
+                <div class="tick" th:style="'left:' + ${c['required']} + '%'"></div></div>
+            <div class="bar-label"><span th:text="${#numbers.formatDecimal(c['pct'], 1, 0)} + '%'"></span><span th:text="'needs ' + ${c['required']} + '%'"></span></div>
+        </div>
+    </section>
+
+    <section class="section" aria-labelledby="req-h">
+        <div class="panel-head"><h2 id="req-h">All requirements</h2><span class="meta" th:text="'Exit criteria ' + ${ruleVersion}"></span></div>
+        <div class="panel" style="padding:4px var(--card-pad) 8px">
+            <table class="wide-table">
+                <thead><tr><th>Requirement</th><th>Priority</th><th class="num">Approved</th><th class="num">Drafts</th><th>Latest result</th></tr></thead>
+                <tbody>
+                <tr class="link-row" th:each="r : ${rows}">
+                    <td><a th:href="@{/tests(req=${r['id']})}" th:text="${r['title']}">title</a>
+                        <span class="sub id" style="font-size:12px" th:text="${r['id']}"></span></td>
+                    <td><span class="pill" th:text="${r['priority']}">P1</span></td>
+                    <td class="num" th:text="${r['approved_tests']}">1</td>
+                    <td class="num"><span th:text="${r['draft_tests']}" th:class="${r['draft_tests'] == 0} ? 'dash'">0</span></td>
+                    <td>
+                        <span th:if="${r['approved_tests'] == 0}" class="pill bad">Not covered</span>
+                        <span th:if="${r['approved_tests'] > 0 and r['failing'] > 0}" class="pill FAIL" th:text="${r['failing']} + ' failing'"></span>
+                        <span th:if="${r['approved_tests'] > 0 and r['failing'] == 0 and r['passing'] > 0}" class="pill PASS">Passing</span>
+                        <span th:if="${r['approved_tests'] > 0 and r['failing'] == 0 and r['passing'] == 0}" class="dash">Not run yet</span>
+                        <span class="sub" th:if="${r['latest_run_id']}" th:text="'run ' + ${r['latest_run_id']}"></span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</div></main>
+</div>
 </body>
 </html>

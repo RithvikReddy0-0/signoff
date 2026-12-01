@@ -49,15 +49,20 @@ public class RequirementRepository {
         return findAll().stream().filter(r -> r.id().equals(id)).findFirst();
     }
 
-    /** Requirement list with approved/draft test counts for the Requirements page. */
+    /**
+     * Requirement list for the Requirements page: approved and draft test counts, and how its
+     * approved tests did in their latest completed run (from the v_rtm view).
+     */
     public List<Map<String, Object>> coverageOverview() {
         return jdbc.queryForList("""
                 SELECT q.id, q.title, q.priority,
-                       COUNT(CASE WHEN t.status = 'APPROVED' THEN 1 END) AS approved_tests,
-                       COUNT(CASE WHEN t.status = 'DRAFT' THEN 1 END)    AS draft_tests
+                       (SELECT COUNT(*) FROM test_cases t WHERE t.requirement_id = q.id AND t.status = 'APPROVED') AS approved_tests,
+                       (SELECT COUNT(*) FROM test_cases t WHERE t.requirement_id = q.id AND t.status = 'DRAFT')    AS draft_tests,
+                       (SELECT COUNT(*) FROM v_rtm m WHERE m.requirement_id = q.id AND m.latest_outcome = 'PASS')  AS passing,
+                       (SELECT COUNT(*) FROM v_rtm m WHERE m.requirement_id = q.id
+                                                       AND m.latest_outcome IN ('FAIL', 'ERROR'))                  AS failing,
+                       (SELECT MAX(m.latest_run_id) FROM v_rtm m WHERE m.requirement_id = q.id)                     AS latest_run_id
                 FROM   requirements q
-                LEFT JOIN test_cases t ON t.requirement_id = q.id
-                GROUP BY q.id, q.title, q.priority
                 ORDER BY q.id
                 """);
     }

@@ -1,23 +1,65 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
 <head th:fragment="head(title)">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title} + ' · SignOff'">SignOff</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="icon" th:href="@{/favicon.svg}" type="image/svg+xml">
 </head>
 <body>
-<header th:fragment="nav(active)">
-    <div class="brand">SignOff</div>
-    <nav>
-        <a th:href="@{/requirements}" th:classappend="${active == 'requirements'} ? 'active'">Requirements</a>
-        <a th:href="@{/tests}" th:classappend="${active == 'tests'} ? 'active'">Test review</a>
-        <a th:href="@{/runs}" th:classappend="${active == 'runs'} ? 'active'">Runs</a>
+
+<!-- The product mark: a wax seal with a signature stroke through it. -->
+<svg th:fragment="mark" class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+    <circle cx="14" cy="14" r="13" fill="#0b0b0b"/>
+    <path d="M7.5 15.5c1.6-.2 2.6 2.9 4.2 2.6 2.3-.4 3.5-8.6 5.6-8.4 1.4.1.6 3.6 1.9 3.8.9.1 1.4-.9 1.9-1.7"
+          fill="none" stroke="#dad9cd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
+
+<aside th:fragment="side(active)" class="side" id="side" aria-label="Main">
+    <a class="brand" th:href="@{/runs}">
+        <svg th:replace="~{layout :: mark}"></svg>
+        <span class="brand-name">SignOff</span>
+    </a>
+    <div class="scope"><b>Order-to-Cash go-live</b>UAT programme · rule set v1</div>
+
+    <nav class="nav" aria-label="Screens">
+        <a th:href="@{/runs}" th:attr="aria-current=${active == 'runs'} ? 'page' : null">
+            <svg viewBox="0 0 16 16"><path d="M2 13.5h12M4 11V7M8 11V3.5M12 11V5.5"/></svg>Runs</a>
+        <a th:href="@{/requirements}" th:attr="aria-current=${active == 'requirements'} ? 'page' : null">
+            <svg viewBox="0 0 16 16"><path d="M3.5 2.5h9v11h-9zM5.5 5.5h5M5.5 8h5M5.5 10.5h3"/></svg>Requirements</a>
+        <a th:href="@{/tests}" th:attr="aria-current=${active == 'tests'} ? 'page' : null">
+            <svg viewBox="0 0 16 16"><path d="M2.5 8.5l3 3 8-8"/></svg>Test review
+            <span class="count" th:if="${draftCount > 0}" th:text="${draftCount}" th:attr="aria-label=${draftCount} + ' drafts to review'">0</span></a>
     </nav>
+
+    <div class="nav-group" th:if="${latestRun != null}">Latest run</div>
+    <nav class="nav" th:if="${latestRun != null}" aria-label="Latest run">
+        <a th:href="@{/runs/{id}/verdict(id=${latestRun['id']})}" th:attr="aria-current=${active == 'verdict'} ? 'page' : null">
+            <span class="dot" th:classappend="${latestRun['verdict']}"></span>
+            <span th:text="'Run ' + ${latestRun['id']} + ' verdict'">Run verdict</span></a>
+        <a th:href="@{/runs/{id}/results(id=${latestRun['id']})}" th:attr="aria-current=${active == 'results'} ? 'page' : null">
+            <svg viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></svg>Results and triage</a>
+    </nav>
+
+    <div class="side-foot">
+        Exit criteria agreed by the steering committee
+        <a th:href="@{/requirements}">P1 0% · P2 10% · P3 25%</a>
+    </div>
+</aside>
+
+<header th:fragment="topbar(title)" class="topbar">
+    <a class="brand" th:href="@{/runs}"><svg th:replace="~{layout :: mark}"></svg><span class="brand-name">SignOff</span></a>
+    <button class="btn secondary small" type="button" aria-controls="side" aria-expanded="false"
+            onclick="var s=document.getElementById('side');var o=s.classList.toggle('open');this.setAttribute('aria-expanded',o);this.textContent=o?'Close':'Menu'">Menu</button>
 </header>
+
 <div th:fragment="flash">
-    <div class="flash ok" th:if="${message}" th:text="${message}"></div>
-    <div class="flash err" th:if="${error}" th:text="${error}"></div>
+    <div class="flash ok" role="status" th:if="${message}" th:text="${message}"></div>
+    <div class="flash err" role="alert" th:if="${error}" th:text="${error}"></div>
 </div>
 </body>
 </html>

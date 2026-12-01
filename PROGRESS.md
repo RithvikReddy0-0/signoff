@@ -101,3 +101,14 @@ Not done:
 - The results page reads "needs review" and the effective class from `v_result_classification`, so it matches the verdict exactly.
 - Replayed four UAT cycles on a fresh database (`docs/screenshots/story_runs.json`): NO GO, NO GO, CONDITIONAL GO after review, GO. 10 screenshots in `docs/screenshots/`, captured with headless Edge.
 - `docs/SignOff_Guide.pdf` (17 pages; source `docs/guide/SignOff_Guide.html`): the problem, the parts and why they exist, the walkthrough, the project history, honest results and a glossary.
+
+## Interface redesign
+
+- Restyled every screen as an "audit ledger" in the owner's Deep Field Edition style: bone paper ground (#dad9cd), near-black ink, Geist text, Geist Mono for all figures, Instrument Serif only for the wordmark and the verdict sentence. No colour in the chrome; colour only on verdicts, breached limits and the selected run.
+- Style dealt by the design skill: "achromatic ledger" (seed 2116349416, `.taste-skill/direction.json`), open-plane shell with a labelled sidebar.
+- Runs is now the home screen: latest verdict first, "the road to go-live" cycle strip, all runs, start a run.
+- New signature element "the gate": per priority, defect rate and coverage bars with a tick at the agreed limit.
+- Verdict page: traceability table with a sticky right rail (blockers, needs attention, defects by run). Results: summary strip and a one-line decision form per failure. Test review: steps shown as readable lines, not raw JSON.
+- Phone layouts: folded navigation, gate and results as stacked cards, no sideways scrolling.
+- Design inspector: 0 FAIL on all five screens at 1440, 768 and 390 px. Remaining warnings defended: three typefaces (serif and mono each have one job) and sticky right rails beside long tables.
+- Screenshots and `docs/SignOff_Guide.pdf` regenerated from the new design.
